@@ -264,7 +264,9 @@ const $=id=>document.getElementById(id);
 /* heights from the ZPMC manual: lift 42 m above rail, cab access landing 45.2 m, machinery house 50.5 m.
    TY: trolley (ropes leave its sheaves at TY-0.5). The headblock sheaves sit 2 m above the spreader twistlocks and the ropes
    hang parallel, so the spreader moves like a pendulum of length L hung from PV = TY-0.5-2: 6.5 m of rope at full lift. */
-const g=9.81,TY=51,PV=TY-2.5,TIER=2.59,HW=1.22,DECK=7,CHAS=1.5,SILL=15;
+const g=9.81,TY=51,PV=TY-2.5,TIER=2.59,HW=1.22,DECK=7,CHAS=1.5,SILL=15,SILLB=14,TIE=15;
+/* SILL: top of the waterside sill beam; SILLB: the back (landside) sill beam, a bit lower; TIE: clear height under the portal
+   ties along each side of the crane, so machinery can drive through under them */
 /* tt/tdt: seconds to full trolley speed and to stop from it. hl/he: lowering speed with a box/empty; hlu/heu: hoisting up. Top speeds are half again the crane's 90/180
    rating; the stick's response curve is unchanged. slow/sz/sa: soft touch-down out the back (see softCap) */
 const C={tv:260,tt:4,tdt:3,hl:90,he:180,hlu:135,heu:270,htl:2.1,hte:3.8,tol:0.05,slow:0.5,sz:2.8,sa:0.7,lift:42,damp:0.004,cd:2.5,ce:4.6,pitch:-1.2};
@@ -277,7 +279,7 @@ const LANES=[-36.5,-40.3,-44.1],LW=3.8;
    locked on, and the lashers (a twistlocker and the foreman) come out of their huts and pull the cones; loading, they fit
    them. The crib (man cage) sits on top of the landside sill beam, right beside the stand: with a box on you need about
    16 m (CRIB) under the box to clear it. */
-const SX=-25.5,STH=1.2,CRIB=SILL+1;
+const SX=-25.5,STH=1.2,CRIB=16;
 const COLS=['#2f6fb5','#c8432f','#3c8a58','#8a9199','#d9822b','#6a58b0','#b9a23a','#1f8a8a','#e6e6e0'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let mode='dis';try{mode=localStorage.getItem('sts-mode')||'dis'}catch(e){}
@@ -307,7 +309,7 @@ function toast(html){const el=$('toast');el.innerHTML=html;el.hidden=false;toast
 function rebuild(){buildObs();rebuild3d()}
 function buildObs(){
   const o=[{x0:-999,x1:999,top:-2,n:'the water'},{x0:-999,x1:3,top:0,n:'the quay'},{x0:4,x1:56,top:DECK,n:'the deck'},{x0:4,x1:5,top:DECK+1.6,n:'the hatch coaming'},{x0:55,x1:56,top:DECK+1.6,n:'the hatch coaming'},
-    {x0:-0.9,x1:0.9,top:SILL,n:'the sill beam'},{x0:-31.4,x1:-29.6,top:SILL,n:'the sill beam'},
+    {x0:-0.9,x1:0.9,top:SILL,n:'the sill beam'},{x0:-31.4,x1:-29.6,top:SILLB,n:'the sill beam'},
     {x0:-31.3,x1:-29.7,top:CRIB,n:'the crib'},{x0:SX-1.3,x1:SX+1.3,top:STH,n:'the twistlock stand'}];
   S.rows.forEach((r,i)=>{if(r.n)o.push({x0:r.x-HW,x1:r.x+HW,top:DECK+r.n*TIER,n:'the row '+(i+1)+' stack'})});
   S.lanes.forEach((l,i)=>{if(l.box)o.push({x0:l.x-HW,x1:l.x+HW,top:TIER,n:'the box in lane '+(i+1)})});
@@ -997,10 +999,10 @@ function init3d(){
   /* in the pieces it would come apart in if it went over: CRN the frame above the lower legs, the boom in two halves, the
      lower legs in 6 m halves, the forestays */
   const CB1=new T3.Group(),CB2=new T3.Group(),LX=[0,-30.5],CLG=LX.map(x=>[0,6].map(y=>{const g=new T3.Group();[-9.8,9.8].forEach(z=>add(g,1.6,6,1.6,0,3,z,wh));g.position.set(x,y,0);return g}));
-  LX.forEach(x=>{[-9.8,9.8].forEach(z=>add(CRN,1.6,TY-1-WK_K,1.6,x,(TY-1+WK_K)/2,z,wh));add(CRN,1.8,2.5,21.2,x,SILL-1.25,0,'#cdd4da')});
-  [-9.8,9.8].forEach(z=>add(CRN,30.5,0.9,0.9,-15.25,16.2,z,wh));
+  LX.forEach(x=>{[-9.8,9.8].forEach(z=>add(CRN,1.6,TY-1-WK_K,1.6,x,(TY-1+WK_K)/2,z,wh));add(CRN,1.8,2.5,21.2,x,(x?SILLB:SILL)-1.25,0,'#cdd4da')});
+  [-9.8,9.8].forEach(z=>add(CRN,30.5,1.4,0.9,-15.25,TIE+0.7,z,wh));
   /* the crib (man cage), sitting on top of the landside sill beam between the legs: yellow frame, mesh sides, lifting lugs */
-  {const MC='#e8b417',x0=-30.5,w=1.6,y0=SILL,h=CRIB-SILL,d=3;
+  {const MC='#e8b417',x0=-30.5,w=1.6,y0=SILLB,h=CRIB-SILLB,d=3;
     add(CRN,w,0.1,d,x0,y0+0.05,0,MC);add(CRN,w,0.08,d,x0,y0+h-0.04,0,MC);
     [-1,1].forEach(a=>[-1,1].forEach(b=>add(CRN,0.1,h,0.1,x0+a*(w/2-0.05),y0+h/2,b*(d/2-0.05),MC)));
     [-1,1].forEach(b=>add(CRN,0.08,h,0.08,x0+b*(w/2-0.05),y0+h/2,0,MC));
@@ -1226,8 +1228,8 @@ function init3d(){
     function crane(b,x0,z0,sx,ang,tx,sy,P){
       const X=x=>x0+sx*x,K=P?WK_K:0;
       [0,-30.5].forEach(x=>{[-9.8,9.8].forEach(dz=>{box(b,1.6,TY-1-K,1.6,X(x),(TY-1+K)/2,z0+dz,WH,{sk:8});if(!P)box(b,2,1.3,4.6,X(x),0.65,z0+dz,DK,{sk:8})});
-        box(b,1.8,2.5,21.2,X(x),SILL-1.25,z0,W2);box(b,1.5,1.5,21.2,X(x),TY-0.75,z0,WH)});
-      [-9.8,9.8].forEach(dz=>box(b,30.5,0.9,0.9,X(-15.25),16.2,z0+dz,WH));
+        box(b,1.8,2.5,21.2,X(x),(x?SILLB:SILL)-1.25,z0,W2);box(b,1.5,1.5,21.2,X(x),TY-0.75,z0,WH)});
+      [-9.8,9.8].forEach(dz=>box(b,30.5,1.4,0.9,X(-15.25),TIE+0.7,z0+dz,WH));
       const c=Math.cos(ang),s=Math.sin(ang),hy=TY+1,bp=k=>[X(3+c*k),hy+s*k];
       [-7.5,7.5].forEach(dz=>{const z=z0+dz;let p,q;
         box(b,65.5,3,1.4,X(-29.75),hy,z,WH);
