@@ -275,8 +275,9 @@ const LANES=[-36.5,-40.3,-44.1],LW=3.8;
 /* twistlock stand: a low steel frame under the portal, just waterside of the landside sill beam and between the landside legs.
    Boxes come off the ship with the twistlocks (cones) still in their bottom castings, so they go onto the stand first, still
    locked on, and the lashers (a twistlocker and the foreman) come out of their huts and pull the cones; loading, they fit
-   them. The man cage hangs on the portal side of the landside sill beam, right beside the stand. */
-const SX=-25.5,STH=1.2,CAGE=[-29.6,-27.9];
+   them. The crib (man cage) sits on top of the landside sill beam, right beside the stand: with a box on you need about
+   16 m (CRIB) under the box to clear it. */
+const SX=-25.5,STH=1.2,CRIB=SILL+1;
 const COLS=['#2f6fb5','#c8432f','#3c8a58','#8a9199','#d9822b','#6a58b0','#b9a23a','#1f8a8a','#e6e6e0'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let mode='dis';try{mode=localStorage.getItem('sts-mode')||'dis'}catch(e){}
@@ -307,7 +308,7 @@ function rebuild(){buildObs();rebuild3d()}
 function buildObs(){
   const o=[{x0:-999,x1:999,top:-2,n:'the water'},{x0:-999,x1:3,top:0,n:'the quay'},{x0:4,x1:56,top:DECK,n:'the deck'},{x0:4,x1:5,top:DECK+1.6,n:'the hatch coaming'},{x0:55,x1:56,top:DECK+1.6,n:'the hatch coaming'},
     {x0:-0.9,x1:0.9,top:SILL,n:'the sill beam'},{x0:-31.4,x1:-29.6,top:SILL,n:'the sill beam'},
-    {x0:CAGE[0],x1:CAGE[1],top:SILL,bot:12.3,n:'the man cage'},{x0:SX-1.3,x1:SX+1.3,top:STH,n:'the twistlock stand'}];
+    {x0:-31.3,x1:-29.7,top:CRIB,n:'the crib'},{x0:SX-1.3,x1:SX+1.3,top:STH,n:'the twistlock stand'}];
   S.rows.forEach((r,i)=>{if(r.n)o.push({x0:r.x-HW,x1:r.x+HW,top:DECK+r.n*TIER,n:'the row '+(i+1)+' stack'})});
   S.lanes.forEach((l,i)=>{if(l.box)o.push({x0:l.x-HW,x1:l.x+HW,top:TIER,n:'the box in lane '+(i+1)})});
   S.scs.forEach(c=>{if(c.block)o.push({x0:c.lane.x-2.25,x1:c.lane.x+2.25,top:9.7,n:'the straddle carrier'})});
@@ -542,9 +543,9 @@ function hold(dx,o,Ld){ /* push the load sideways by dx so it sits against o, an
 function impact(o,v,dir){
   const D=S.dmg;if(v<0.3||!o||D.top||mode==='catch')return false;
   const m=S.laden?32:11,E=0.5*m*v*v,mm=Math.round(v*60);
-  if(o.n==='the sill beam'||o.n==='the man cage'){
+  if(o.n==='the sill beam'||o.n==='the crib'){
     if(E<5)return false;
-    const leg=o.x0>-5?'waterside':'landside',sb=o.n==='the man cage'?'man cage on the landside sill beam':leg+' sill beam';
+    const leg=o.x0>-5?'waterside':'landside',sb=o.n==='the crib'?'crib on the landside sill beam':leg+' sill beam';
     shake(Math.min(1,E/60));SND.ev('bump',Math.min(1.4,0.6+E/60));D.log.push({t:S.t,what:o.n,mm,heavy:E>=20});
     if(E<20){D.minor++;note(`Hit the ${sb} at ${mm} m/min: dented`,'bad',4000);return true}
     D.heavy++;D.leg+=E/80;D.dir=dir||1;
@@ -998,14 +999,14 @@ function init3d(){
   const CB1=new T3.Group(),CB2=new T3.Group(),LX=[0,-30.5],CLG=LX.map(x=>[0,6].map(y=>{const g=new T3.Group();[-9.8,9.8].forEach(z=>add(g,1.6,6,1.6,0,3,z,wh));g.position.set(x,y,0);return g}));
   LX.forEach(x=>{[-9.8,9.8].forEach(z=>add(CRN,1.6,TY-1-WK_K,1.6,x,(TY-1+WK_K)/2,z,wh));add(CRN,1.8,2.5,21.2,x,SILL-1.25,0,'#cdd4da')});
   [-9.8,9.8].forEach(z=>add(CRN,30.5,0.9,0.9,-15.25,16.2,z,wh));
-  /* the man cage, parked on brackets on the portal side of the landside sill beam: yellow frame, mesh sides */
-  {const MC='#e8b417',x0=(CAGE[0]+CAGE[1])/2+0.05,w=CAGE[1]-CAGE[0]-0.1,y0=12.4,h=2.4,d=3;
-    add(CRN,w,0.12,d,x0,y0,0,MC);add(CRN,w,0.1,d,x0,y0+h,0,MC);
+  /* the crib (man cage), sitting on top of the landside sill beam between the legs: yellow frame, mesh sides, lifting lugs */
+  {const MC='#e8b417',x0=-30.5,w=1.6,y0=SILL,h=CRIB-SILL,d=3;
+    add(CRN,w,0.1,d,x0,y0+0.05,0,MC);add(CRN,w,0.08,d,x0,y0+h-0.04,0,MC);
     [-1,1].forEach(a=>[-1,1].forEach(b=>add(CRN,0.1,h,0.1,x0+a*(w/2-0.05),y0+h/2,b*(d/2-0.05),MC)));
-    [-1,1].forEach(b=>add(CRN,w,0.08,0.08,x0,y0+1.1,b*(d/2-0.05),MC));add(CRN,0.08,0.08,d,x0+w/2-0.05,y0+1.1,0,MC);
+    [-1,1].forEach(b=>add(CRN,0.08,h,0.08,x0+b*(w/2-0.05),y0+h/2,0,MC));
     const mm=new T3.MeshLambertMaterial({color:'#5d6166',transparent:true,opacity:0.45,depthWrite:false});
-    [[w,h,0.02,x0,y0+h/2,d/2-0.05],[w,h,0.02,x0,y0+h/2,-d/2+0.05],[0.02,h,d,x0+w/2-0.05,y0+h/2,0]].forEach(([a,b,c,x,y,z])=>{const m=new T3.Mesh(geo(a,b,c),mm);m.position.set(x,y,z);CRN.add(m)});
-    [-1,1].forEach(b=>add(CRN,0.5,0.3,0.3,CAGE[0]+0.2,y0+0.9,b*1.1,'#cdd4da'))}
+    [[w,h,0.02,x0,y0+h/2,d/2-0.05],[w,h,0.02,x0,y0+h/2,-d/2+0.05],[0.02,h,d,x0+w/2-0.05,y0+h/2,0],[0.02,h,d,x0-w/2+0.05,y0+h/2,0]].forEach(([a,b,c,x,y,z])=>{const m=new T3.Mesh(geo(a,b,c),mm);m.position.set(x,y,z);CRN.add(m)});
+    [-1,1].forEach(a=>[-1,1].forEach(b=>add(CRN,0.12,0.18,0.06,x0+a*0.6,y0+h+0.09,b*1.3,MC)))}
   [-7.5,7.5].forEach(z=>{add(CRN,65.5,3,1.4,-29.75,TY+1,z,wh);add(CB1,44,3,1.4,25,TY+1,z,wh);add(CB2,25.5,3,1.4,59.75,TY+1,z,wh)});
   add(CRN,15,5,17,-52,TY+5,0,'#d3d9de');
   [61.4,65.8,70.2].forEach(x=>[-7.5,7.5].forEach(z=>add(CB2,2.4,3.08,1.48,x,TY+1,z,'#c8412f')));
