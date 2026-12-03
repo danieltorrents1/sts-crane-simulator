@@ -28,11 +28,13 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
 .chip b{display:block;font:600 21px/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip span{display:block;font-size:13px;color:var(--muted);white-space:nowrap}
 .tind{top:calc(var(--st) + 10px);right:calc(var(--sr) + 10px);pointer-events:none;background:rgba(11,19,28,.88);border:1.5px solid var(--yel);border-radius:10px;padding:6px 12px;font:600 20px/1.15 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tind small{display:block;font:500 13px Barlow,sans-serif;color:var(--muted)}
+.tind small{display:block;font:500 13px Barlow,sans-serif;color:var(--muted);white-space:normal}
+@media (orientation:landscape){.tind{max-width:calc(100% - var(--sl) - var(--sr) - 558px)}}
 .tind.ok{border-color:var(--good);color:var(--good)}
-.msg{top:calc(var(--st) + 72px);left:50%;transform:translateX(-50%);background:rgba(11,19,28,.9);padding:8px 14px;border-radius:10px;font-weight:600;pointer-events:none;text-align:center;width:max-content;max-width:min(560px,calc(100% - 24px))}
+.msg{top:calc(var(--st) + 72px);left:50%;transform:translateX(-50%);background:rgba(11,19,28,.9);padding:8px 14px;border-radius:10px;font-weight:600;pointer-events:none;text-align:center;width:max-content;max-width:min(560px,calc(100% - 236px - var(--sl) - var(--sr)))}
+#app.racing .msg{top:calc(var(--st) + 148px)}
 .msg.bad{color:var(--bad)}.msg.good{color:var(--good);font:700 22px "Barlow Condensed",sans-serif}
-.toast{left:50%;bottom:calc(var(--sb) + 104px);transform:translateX(-50%);background:rgba(11,19,28,.92);border:1px solid var(--line);border-radius:12px;padding:8px 14px;pointer-events:none;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.toast{left:50%;bottom:calc(var(--sb) + 126px);transform:translateX(-50%);background:rgba(11,19,28,.92);border:1px solid var(--line);border-radius:12px;padding:8px 14px;pointer-events:none;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 .toast b{font:700 20px "Barlow Condensed",sans-serif}
 .toast span{display:block;font-size:13px;color:var(--muted)}
 .g0{color:var(--good)}.g1{color:var(--yel)}.g2{color:var(--bad)}
@@ -85,14 +87,14 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
   #trkH{left:calc(var(--sl) + 16px)}#trkT{right:calc(var(--sr) + 16px)}
   #smokeBtn{left:calc(var(--sl) + 68px)}
   #hornBtn{left:calc(var(--sl) + 126px)}
-  .tind{max-width:calc(100% - var(--sl) - var(--sr) - 196px);white-space:normal}.tind small{white-space:normal}
+  .tind{max-width:calc(100% - var(--sl) - var(--sr) - 196px);white-space:normal}.tind small{white-space:normal}.tind i{display:none}.tind .d{display:block}
   #lockBtn{left:50%;bottom:calc(var(--sb) + 18px);width:132px;height:62px;margin-left:-66px}
   #puffBtn{right:auto;left:50%;margin-left:-52px;width:104px;height:104px;bottom:calc(var(--sb) + 70px)}
   .lb span{font-size:12px}
   .flip{left:50%;right:auto;width:132px;height:46px;margin-left:-66px}
   #flL{bottom:calc(var(--sb) + 92px)}#flW{bottom:calc(var(--sb) + 146px)}
   .toast{bottom:calc(var(--ph) + var(--sb) + 78px)}
-  #race{left:calc(var(--sl) + 128px)}
+  .msg{top:calc(var(--st) + 112px);max-width:calc(100% - 24px)}
 }
 .sheet{position:fixed;inset:0;z-index:10;background:rgba(5,10,15,.74);display:grid;place-items:center;padding:calc(var(--st) + 12px) calc(var(--sr) + 12px) calc(var(--sb) + 12px) calc(var(--sl) + 12px)}
 .sheet[hidden]{display:none}
@@ -106,8 +108,17 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
 .seg button.on{background:var(--yel);color:#111;border-color:var(--yel)}
 #resume,#overGo,#mpNext{background:var(--yel);color:#111;border-color:var(--yel)}
 #overGo[hidden],#overGo2[hidden],#mpNext[hidden],#mpShare[hidden],#mpBtns[hidden],#mpOn[hidden],#mpQR[hidden],#mpCam[hidden],#mpDur[hidden],#mpAlt[hidden]{display:none}
-#race{top:calc(var(--st) + 10px);left:calc(var(--sl) + 488px);pointer-events:none;border:1.5px solid var(--yel);text-align:center}
+/* LAN race score: under the target box, clear of the trolley stick (landscape); under the menu (portrait) */
+#race{top:calc(var(--st) + 88px);right:calc(var(--sr) + 108px);pointer-events:none;border:1.5px solid var(--yel);text-align:center;min-width:96px}
 #race[hidden]{display:none}
+@media (orientation:portrait){#race{top:calc(var(--st) + 68px);left:calc(var(--sl) + 10px);right:auto}}
+/* landscape phones narrower than the Pro Max: the same top bar, tighter, so the target box never runs into the buttons */
+@media (orientation:landscape) and (max-width:819px){
+  #menuBtn{width:46px;height:46px}
+  .chips{left:calc(var(--sl) + 62px);gap:5px}.chip{min-width:50px;padding:4px 7px}.chip b{font-size:19px}.chip span{font-size:12px}
+  #smokeBtn{left:calc(var(--sl) + 365px);width:46px;height:46px}#hornBtn{left:calc(var(--sl) + 417px);width:50px;height:46px}
+  .tind{font-size:17px;padding:5px 10px;max-width:calc(100% - var(--sl) - var(--sr) - 487px)}.tind small{font-size:12px}
+}
 @media (orientation:landscape){
   #mp .card.two{width:min(820px,100%);display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);align-items:start;column-gap:16px}
   #mp .card.two>#mpQR,#mp .card.two>#mpCam{grid-column:1;grid-row:1/span 6}
@@ -158,7 +169,7 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
   <div class="msg fl" id="msg" hidden></div>
   <div class="toast fl" id="toast" hidden></div>
   <div class="trk" id="trkH" aria-label="Hoist stick"><span class="lab l1">Lower</span><span class="lab l2">Hoist</span><div class="knob"></div></div>
-  <button id="hornBtn" class="fl" aria-label="Horn: call the lashers out"><svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true"><path d="M2 6h5l9-5v16l-9-5H2z" fill="#e9eff4"/><path d="M19.5 5.5c1.6 1.8 1.6 5.2 0 7M22.5 3c2.7 3.3 2.7 8.7 0 12" stroke="#e9eff4" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>Horn</button>
+  <button id="hornBtn" class="fl" aria-label="Siren: call the lashers out"><svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true"><path d="M2 6h5l9-5v16l-9-5H2z" fill="#e9eff4"/><path d="M19.5 5.5c1.6 1.8 1.6 5.2 0 7M22.5 3c2.7 3.3 2.7 8.7 0 12" stroke="#e9eff4" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>Siren</button>
   <button id="lockBtn" class="fl">LOCK</button>
   <button id="flW" class="fl flip" aria-label="Waterside flippers">▲ WS flippers</button>
   <button id="flL" class="fl flip" aria-label="Landside flippers">▼ LS flippers</button>
@@ -209,7 +220,7 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
       <ul class="tips">
         <li>Boxes come off the ship with their cones (twistlocks) still in. Land them on the twistlock stand by the landside legs, keep them locked on and hold dead still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. Loading, they fit the cones there.</li>
         <li>Damage a box on the way to the stand (a hard knock on anything, or a hard set-down) and the foreman has to inspect it, photograph it and fill out a damage report before the all clear: 10 to 15 s of you sitting still.</li>
-        <li>Hit the horn as you lift off the ship: the lashers need a few seconds to get out of their huts to the stand, and the box should never sit there waiting for them.</li>
+        <li>Sound the siren as you lift off the ship: the lashers need a few seconds to get out of their huts to the stand, and the box should never sit there waiting for them.</li>
         <li>Swing timing depends only on rope length: long rope, slow swing. "Period" shows one full swing.</li>
         <li>Stop in two equal steps about half a period apart: ease to half speed, wait half a swing, then ease to zero.</li>
         <li>Matching a swing: as the box comes through under you, drive at its speed and it carries on under you at that speed, with no swing. The trolley needs about a second to reach walking pace, so start the push just before the box gets to you, not when it is already past.</li>
@@ -273,8 +284,8 @@ const PF={buf:[],hz:0,fps:60,dpr:Math.min(2,devicePixelRatio||1),t:0};
 
 /* messages */
 let msgUntil=0,toastUntil=0;
-function note(m,kind,ms){const el=$('msg');el.textContent=m;el.className='msg fl'+(kind?' '+kind:'');el.hidden=false;msgUntil=now()+(ms||3200)}
-function toast(html){const el=$('toast');el.innerHTML=html;el.hidden=false;toastUntil=now()+4000}
+function note(m,kind,ms){$('toast').hidden=true;const el=$('msg');el.textContent=m;el.className='msg fl'+(kind?' '+kind:'');el.hidden=false;msgUntil=now()+(ms||3200)}
+function toast(html){$('msg').hidden=true;const el=$('toast');el.innerHTML=html;el.hidden=false;toastUntil=now()+4000}
 
 /* game state */
 function rebuild(){buildObs();rebuild3d()}
@@ -345,7 +356,7 @@ function updateSCs(dt,p){
   if(lanesDirty){lanesDirty=false;if(G)G.lanes3d()}
 }
 /* the lashing gang: the twistlocker works the -z end of the stand and the foreman the +z end. They wait in their huts
-   at each end until called (the horn), walk out to a painted safe spot beside their end of the stand, and only go in to
+   at each end until called (the siren), walk out to a painted safe spot beside their end of the stand, and only go in to
    the box once it is down on the stand. Each pulls (or fits) the two cones at his end, steps back to the safe spot and
    waves; then the foreman calls the all clear. Lifting before that, with someone at the box, is the cardinal sin. */
 const HUT={x:SX+3.6,z:12.6},CW={x:SX+2.7,z:8.4},CBN={x:SX+0.6,z:9.4};
@@ -391,7 +402,7 @@ function crewLand(hard){
     note(`The foreman has spotted ${S.boxDmg>1?'heavy damage':'a dent'} on the box. He has to inspect it and fill out a damage report before you get the all clear: hold still.`,'bad',6500);return}
   if(CR.st==='ready')note(hard?'Hard landing on the stand. Now hold it dead still: the lashers are going in.':'On the stand. Hold it dead still, locked on: the lashers are going in for the cones.','',4500);
   else if(CR.st==='coming')note('On the stand. The lashers are still on their way: hold still.','',4000);
-  else{crewCall(true);note('The lashers weren\'t out. They saw the box land and are coming now. Horn as you leave the ship so they\'re ready when it lands.','bad',6500)}
+  else{crewCall(true);note('The lashers weren\'t out. They saw the box land and are coming now. Siren as you leave the ship so they\'re ready when it lands.','bad',6500)}
 }
 function crewMsg(){
   const goal=mode==='dis'?0:1,n=S.cones.filter(c=>c===goal).length;
@@ -424,7 +435,7 @@ function crewStep(dt,p){
   if(CR.st==='coming'&&idle){CR.st='ready';CR.wt=0}
   if(CR.st==='ready'){CR.wt+=dt;
     if(onStand){CR.st='work';if(S.cyc&&CR.lt!=null)S.cyc.lw=(S.cyc.lw||0)+Math.max(0,S.t-CR.lt);CR.lt=null;CR.P.forEach(P=>{P.q=workQ(P)})}
-    else if(S.phase==='pick'&&CR.wt>45){CR.st='going';CR.P.forEach(P=>{P.q=homeQ(P)});note('The lashers got sick of waiting and went back in the hut. Horn again when you have a box coming.','',5000)}}
+    else if(S.phase==='pick'&&CR.wt>45){CR.st='going';CR.P.forEach(P=>{P.q=homeQ(P)});note('The lashers got sick of waiting and went back in the hut. Siren again when you have a box coming.','',5000)}}
   else if(CR.st==='work'){
     if(S.cones.every(c=>c===goal)&&CR.P.every(P=>P.q.every(a=>a.k==='wave'))){CR.st='clear';
       S.phase='place';setTarget();SND.ev('radio');
@@ -440,7 +451,7 @@ function crewStep(dt,p){
       else{CR.st='going';CR.P.forEach(P=>{P.q=homeQ(P)})}}}
   else if(CR.st==='going'&&idle)CR.st='in';
 }
-function horn(){if(mode==='catch'||paused||S.dmg.top)return;SND.ev('horn');crewCall(false)}
+function horn(){if(mode==='catch'||paused||S.dmg.top)return;SND.ev('siren');crewCall(false)}
 function newCyc(start){S.cyc={start,bumps:0,contacts:0,pick:null,place:null,samp:[],ns:0}}
 function newScene(){
   S.dmg=newDmg();$('over').hidden=true;
@@ -452,7 +463,7 @@ function newScene(){
   else{
     S.laden=false;S.drill=null;S.phase='pick';chooseJob();setTarget();
     S.X=mode==='dis'?S.target.x-6:S.target.x+8;S.L=Math.max(18,PV-C.lift);S.th=0;S.om=0;newCyc(null);
-    $('coach').textContent=mode==='dis'?'Land on the box marked in yellow and lock it. It comes off with its cones in, so land it on the twistlock stand by the landside legs and hold it there while the lashers pull them, then set it down in the marked lane out the back. Hit the horn on the way so the lashers are ready when it lands.':'Pick the box from the marked lane out the back, land it on the twistlock stand so the lashers can fit its cones, then land it on the yellow-marked spot on deck. Hit the horn on the way so the lashers are ready. Straddle carriers drop the next box in a lane while you are on the ship.';
+    $('coach').textContent=mode==='dis'?'Land on the box marked in yellow and lock it. It comes off with its cones in, so land it on the twistlock stand by the landside legs and hold it there while the lashers pull them, then set it down in the marked lane out the back. Sound the siren on the way so the lashers are ready when it lands.':'Pick the box from the marked lane out the back, land it on the twistlock stand so the lashers can fit its cones, then land it on the yellow-marked spot on deck. Sound the siren on the way so the lashers are ready. Straddle carriers drop the next box in a lane while you are on the ship.';
   }
   $('lockBtn').hidden=$('flW').hidden=$('flL').hidden=$('hornBtn').hidden=mode==='catch';
   rebuild();
@@ -570,9 +581,12 @@ function wreck(d,lean,floor,wet,spr){
   const ev=(k,x,y,e,o)=>EV.push(Object.assign({k,x,y,e:e||0,t},o||{}));
   const mkB=(n,m,I,cx,cy,pts)=>({n,m,I,cx,cy,x:cx,y:cy,a:0,vx:0,vy:0,w:0,fx:0,fy:0,t:0,c:1,s:0,pts,tc:pts.map(()=>0),tw:pts.map(()=>0),lh:-9,lE:0,cc:2*Math.sqrt(4e5*m/6)});
   const U=mkB('U',900,435600,-24,40,[[0,K,1.6],[-30.5,K,1.6],[-62.5,HY-1.5,0],[-62.5,HY+1.5,0],[-59.5,HY+1.5,0],[-44.5,HY+1.5,0],[-59.5,HY+6.5,0],[-44.5,HY+6.5,0],
-    [-15,TY+29,0],[-15,TY+27,0],[-40,HY-1.5,0],[-20,HY-1.5,0],[0,HY-1.5,0],[-40,HY+1.5,0],[-20,HY+1.5,0],[3,HY+1.5,0],[0,K+13,0],[0,K+26,0],[-30.5,K+13,0],[-30.5,K+26,0],[-7.5,TY+15,0],[-23,TY+15,0]]);
-  const B1=mkB('B1',140,22600,25,HY,[3,14,25,36,47].flatMap(x=>[[x,HY-1.5,0],[x,HY+1.5,0]]));
-  const B2=mkB('B2',80,4340,59.75,HY,[47,55,63,72.5].flatMap(x=>[[x,HY-1.5,0],[x,HY+1.5,0]]));
+    [-15,TY+29,0],[-15,TY+27,0],[-40,HY-1.5,0],[-20,HY-1.5,0],[0,HY-1.5,0],[-40,HY+1.5,0],[-20,HY+1.5,0],[3,HY+1.5,0],[0,K+13,0],[0,K+26,0],[-30.5,K+13,0],[-30.5,K+26,0],[-7.5,TY+15,0],[-23,TY+15,0],
+    ...[-55,-50,-45,-35,-30,-25,-15,-10,-5].flatMap(x=>[[x,HY-1.5,0],[x,HY+1.5,0]])]);U.ne=22;
+  /* contact points every ~2.7 m along the boom halves, so a boom lying across stacks or the hull can't pass between them.
+     ne: the point count the impact energies are scaled for (sounds and effects were tuned with the original few points) */
+  const B1=mkB('B1',140,22600,25,HY,Array.from({length:17},(_,i)=>3+i*2.75).flatMap(x=>[[x,HY-1.5,0],[x,HY+1.5,0]]));B1.ne=10;
+  const B2=mkB('B2',80,4340,59.75,HY,Array.from({length:11},(_,i)=>47+i*2.55).flatMap(x=>[[x,HY-1.5,0],[x,HY+1.5,0]]));B2.ne=8;
   const BS=[U,B1,B2];
   if(lean){const px=d>0?0:-30.5,c=Math.cos(-d*lean),s=Math.sin(-d*lean);for(const b of BS){const rx=b.x-px,ry=b.y;b.x=px+c*rx-s*ry;b.y=s*rx+c*ry;b.a=-d*lean}}
   const P={x:0,y:0};
@@ -601,15 +615,27 @@ function wreck(d,lean,floor,wet,spr){
     if(live){const m=mp(L);if(Math.abs(tq)>m){const sg=Math.sign(tq);tq=sg*m;L.th0=lam-U.a-sg*m/KR}}
     const f=-tq/l;F(U,X,Y,Fa*ux-f*uy,Fa*uy+f*ux);U.t+=tq}}
   /* boom hinge (with a stop: the boom can't fold up past the A-frame) and the mid-span joint, which bends once overloaded */
-  const KP=4e6,CP=6e3,KK=5e6,CK=4e5,MK=30000;let k0=B1.a-B2.a,kinked=false;
+  /* Real booms fail: the hinge pins shear on a sudden load over HB x what they carry standing, or over HS x for a second (a frame
+     leaning on its boom); the hinge stop yields past SB kNm and the pins tear once it has been forced 0.35 rad past its stop;
+     the mid-span joint snaps over KB x its standing load or once bent BB (0.3 rad, 17 deg). Real pins and girders have ~2-3x margin
+     on their working load. Measured in falls both ways: the pins peak at 4-20x standing, the stop at ~360,000 kNm. A broken joint lets the pieces go; the forestays may still hold them */
+  const KP=4e6,CP=6e3,KK=5e6,CK=4e5,MK=30000,HB=5,HS=3,KB=6,SB=120000,BB=0.3;let k0=B1.a-B2.a,kinked=false;const kA=k0;
+  /* each joint's load smoothed over 20 ms (F), what it carries standing (Fs), the worst ratio seen (Fm) */
+  const J={h:{on:true,F:0,Fs:1,Fm:0,S:0,Sm:0,lim:0.3,T:0},k:{on:true,F:0,Fs:1,Fm:0,B:0,Bm:0}};
   function pin(b1,b2,lx,ly){wp(b1,lx,ly);const X1=P.x,Y1=P.y;wp(b2,lx,ly);const X2=P.x,Y2=P.y;
     const fx=KP*(X1-X2)+CP*((b1.vx-b1.w*(Y1-b1.y))-(b2.vx-b2.w*(Y2-b2.y))),fy=KP*(Y1-Y2)+CP*((b1.vy+b1.w*(X1-b1.x))-(b2.vy+b2.w*(X2-b2.x)));
-    F(b2,X2,Y2,fx,fy);F(b1,X1,Y1,-fx,-fy)}
-  function joints(){pin(U,B1,3,HY);pin(B1,B2,47,HY);
-    const up=B1.a-U.a-0.3;if(up>0){const tq=-4e7*up-2e6*(B1.w-U.w);B1.t+=tq;U.t-=tq}
-    let tq=KK*(B1.a-B2.a-k0)+CK*(B1.w-B2.w);if(live&&Math.abs(tq)>MK){const sg=Math.sign(tq);tq=sg*MK;k0=B1.a-B2.a-sg*MK/KK;
-      if(!kinked&&Math.abs(B1.a-B2.a)>0.05){kinked=true;wp(B1,47,HY);ev('kink',P.x,P.y,1)}}
-    B2.t+=tq;B1.t-=tq}
+    F(b2,X2,Y2,fx,fy);F(b1,X1,Y1,-fx,-fy);return Math.hypot(fx,fy)}
+  function snap(j,lx){j.on=false;wp(B1,lx,HY);ev('snap',P.x,P.y,1)}
+  function joints(){
+    if(J.h.on){J.h.F+=(pin(U,B1,3,HY)-J.h.F)*H/0.02;
+      const up=B1.a-U.a-J.h.lim;let st=0;if(up>0){st=-4e7*up-2e6*(B1.w-U.w);if(live&&st<-SB){st=-SB;J.h.lim=B1.a-U.a-SB/4e7}B1.t+=st;U.t-=st}J.h.S+=(Math.abs(st)-J.h.S)*H/0.02;
+      if(live){J.h.Fm=Math.max(J.h.Fm,J.h.F/J.h.Fs);J.h.Sm=Math.max(J.h.Sm,J.h.S);J.h.T=J.h.F>HS*J.h.Fs?J.h.T+H:Math.max(0,J.h.T-H);
+        if(J.h.F>HB*J.h.Fs||J.h.T>1||J.h.lim>0.65)snap(J.h,3)}}
+    if(J.k.on){J.k.F+=(pin(B1,B2,47,HY)-J.k.F)*H/0.02;
+      let tq=KK*(B1.a-B2.a-k0)+CK*(B1.w-B2.w);if(live&&Math.abs(tq)>MK){const sg=Math.sign(tq);tq=sg*MK;k0=B1.a-B2.a-sg*MK/KK;
+        if(!kinked&&Math.abs(B1.a-B2.a)>0.05){kinked=true;wp(B1,47,HY);ev('kink',P.x,P.y,1)}}
+      B2.t+=tq;B1.t-=tq;J.k.B=Math.abs(B1.a-B2.a-kA);
+      if(live){J.k.Fm=Math.max(J.k.Fm,J.k.F/J.k.Fs);J.k.Bm=Math.max(J.k.Bm,J.k.B);if(J.k.F>KB*J.k.Fs||J.k.B>BB)snap(J.k,47)}}}
   /* forestays: ties, tension only; overload one and it parts */
   const ST=[{b:B1,ax:-12,ay:TY+26,bx:40,by:TY+2.5},{b:B2,ax:-12,ay:TY+26,bx:65,by:TY+2.5}];
   for(const s of ST){wp(U,s.ax,s.ay);const x1=P.x,y1=P.y;wp(s.b,s.bx,s.by);s.L0=Math.hypot(x1-P.x,y1-P.y);s.T=0;s.Tb=1e12;s.br=false}
@@ -623,10 +649,14 @@ function wreck(d,lean,floor,wet,spr){
   const KC=4e5,KR2=6e4,MU=0.6,CF=2e5;
   function contacts(){for(const b of BS){const n=b.pts.length;for(let i=0;i<n;i++){const q=b.pts[i];wp(b,q[0],q[1]);const X=P.x,Y=P.y;
     const vx=b.vx-b.w*(Y-b.y),vy=b.vy+b.w*(X-b.x);
-    if(wet(X)&&Y<-2){F(b,X,Y,-250*vx,-250*vy+60);if(!b.tw[i]){b.tw[i]=1;if(vy<-1)ev('splash',X,-2,0.5*b.m/n*vy*vy,{b:b.n})}}
+    if(wet(X)&&Y<-2){const wk=b.ne/n;F(b,X,Y,-250*wk*vx,(-250*vy+60)*wk);if(!b.tw[i]){b.tw[i]=1;if(vy<-1)ev('splash',X,-2,0.5*b.m/b.ne*vy*vy,{b:b.n})}}
     const fl=floor(X)+q[2];
-    if(Y<fl){const rb=q[2]>0,dl=Math.min(fl-Y,rb?1.2:0.6);let N=(rb?KR2:KC)*dl-(rb?0.35:1)*b.cc*vy;if(N<0)N=0;const ft=-Math.max(-MU*N,Math.min(MU*N,CF*vx));F(b,X,Y,ft,N);
-      if(!b.tc[i]){b.tc[i]=1;if(vy<-1.2){const E=0.5*b.m/Math.sqrt(n)*vy*vy;if(t-b.lh>0.3||E>2*b.lE){b.lh=t;b.lE=E;ev('hit',X,fl,E,{b:b.n,on:wet(X)?'sea':floor(X)>DECK+0.5?'box':X>3?'deck':'quay'})}}}}
+    /* push out along the ground's normal, not straight up: a piece sliding into the steep side of the hull or a stack is pushed
+       back off it, not launched upward; friction acts along the surface. Spring and damping are shared over the contact points */
+    if(Y<fl){const rb=q[2]>0,sl=(floor(X+0.25)-floor(X-0.25))*2,ln=Math.hypot(1,sl),nx=-sl/ln,ny=1/ln,dl=Math.min((fl-Y)*ny,rb?1.2:0.6),sc=b.ne/n,
+        vn=vx*nx+vy*ny,vt=vx*ny-vy*nx;let N=((rb?KR2:KC)*dl-(rb?0.35:1)*b.cc*vn)*sc;if(N<0)N=0;const ft=-Math.max(-MU*N,Math.min(MU*N,CF*sc*vt));
+      F(b,X,Y,N*nx+ft*ny,N*ny-ft*nx);
+      if(!b.tc[i]){b.tc[i]=1;if(vn<-1.2){const E=0.5*b.m/Math.sqrt(b.ne)*vn*vn;if(t-b.lh>0.3||E>2*b.lE){b.lh=t;b.lE=E;ev('hit',X,fl,E,{b:b.n,on:wet(X)?'sea':floor(X)>DECK+0.5?'box':X>3?'deck':'quay'})}}}}
     else if(Y>fl+0.4)b.tc[i]=0}}}
   function integ(){for(const b of BS){b.vx+=b.fx/b.m*H;b.vy+=(b.fy/b.m-gr)*H;b.w+=b.t/b.I*H;b.x+=b.vx*H;b.y+=b.vy*H;b.a+=b.w*H;b.fx=b.fy=b.t=0}}
   /* the spreader on its ropes: a weight on a string hung from the trolley, which rides whichever piece it is on */
@@ -640,10 +670,10 @@ function wreck(d,lean,floor,wet,spr){
   function step(){trig();legs();joints();stays();contacts();integ();spreader();t+=H}
   /* let it take its own weight, note what each part carries, then the damaged legs go */
   for(let i=0;i<1200;i++)step();
-  t=0;for(const b of BS){b.vx=b.vy=b.w=0}for(const L of LG)L.Fs=Math.max(L.Fa,1000);for(const s of ST)s.Tb=4*Math.max(s.T,300);
+  t=0;for(const b of BS){b.vx=b.vy=b.w=0}for(const L of LG)L.Fs=Math.max(L.Fa,1000);for(const s of ST)s.Tb=4*Math.max(s.T,300);J.h.Fs=Math.max(J.h.F,100);J.k.Fs=Math.max(J.k.F,100);
   EV.length=0;live=true;trig();wp(U,LG[d>0?0:1].x,K);ev('buckle',P.x,P.y,1);
   const KE=()=>BS.reduce((a,b)=>a+0.5*b.m*(b.vx*b.vx+b.vy*b.vy)+0.5*b.I*b.w*b.w,0);
-  return{d,U,B1,B2,legs:LG,stays:ST,spr:S,EV,get t(){return t},get done(){return done},get kink(){return B1.a-B2.a},
+  return{d,U,B1,B2,legs:LG,stays:ST,spr:S,EV,J,get t(){return t},get done(){return done},get kink(){return B1.a-B2.a},
     step(dt){if(done)return;acc+=Math.min(dt,0.25);while(acc>=H){acc-=H;step()}trig();if(KE()<4&&t>2.5){calm+=dt;if(calm>1.5)done=true}else calm=0},
     wp:(b,lx,ly)=>wp(b,lx,ly,{x:0,y:0}),
     body:X=>X<=3?U:X<=47?B1:B2,
@@ -693,6 +723,7 @@ function wreckSnd(e,L,far){const f=far?(k,...a)=>SND.far(k,L,...a):(k,...a)=>SND
     case 'splash':if(gap('splash'))f('splash',Math.min(1.2,Math.sqrt(e.e/3000)));break;
     case 'stay':f('twang');break;
     case 'kink':f('groan');break;
+    case 'snap':f('bang',1.25);f('groan');if(!far)shake(1.2);break;
     case 'drop':if(gap('drop'))f(e.on==='box'?'crunch':'thud',Math.min(1,Math.sqrt(e.e/600)));break}}
 function topple(dir,why){
   const D=S.dmg,p=sp(),lean=0.012*Math.min(1,D.leg);
@@ -775,7 +806,7 @@ function toggleLock(){
     else{S.boxCol=S.lane.box||pick(COLS);S.lane.box=null;S.nextLane=freeLane(S.lane);dispatchSC(S.nextLane,'drop',pick(COLS))}
     S.cones=mode==='dis'?[1,1,1,1]:[0,0,0,0];S.boxDmg=S.pickDmg;S.pickDmg=0;S.tagged=false;S.insp=false;
     S.phase='stand';setTarget();rebuild();
-    note(mode==='dis'?'Locked. It still has its cones in: take it to the twistlock stand. Horn for the lashers on the way.':'Locked. Take it to the twistlock stand for its cones. Horn for the lashers on the way.');
+    note(mode==='dis'?'Locked. It still has its cones in: take it to the twistlock stand. Siren for the lashers on the way.':'Locked. Take it to the twistlock stand for its cones. Siren for the lashers on the way.');
   }else if(S.phase==='place'&&S.laden){
     S.laden=false;SND.ev('lock',false);
     if(mode==='dis'){S.lane.box=S.boxCol;S.pend=S.lane}else{S.dst.c[S.dst.n]=S.boxCol;S.dst.n++;S.lane=S.nextLane}
@@ -796,7 +827,7 @@ function coach(m){
   const p=m.place;let s;
   if(m.unsafe)s='You lifted off the stand while the lashers were still at the box. On a real crane that is how people get crushed. Hold the box dead still on the stand until the foreman gives the all clear, then hoist.';
   else if(m.rep)s=`You damaged the box on the way to the stand, so the foreman had to inspect it, photograph it and fill out a damage report: about ${m.rep.toFixed(0)} s with the crane standing still. Come in under 30 m/min when you touch anything, and set down gently.`;
-  else if(m.lw>2)s=`The box sat on the stand for ${m.lw.toFixed(0)} s waiting for the lashers. Hit the horn as you lift off the ship so they are out of the hut and waiting at the stand when the box lands.`;
+  else if(m.lw>2)s=`The box sat on the stand for ${m.lw.toFixed(0)} s waiting for the lashers. Sound the siren as you lift off the ship so they are out of the hut and waiting at the stand when the box lands.`;
   else if(m.contacts)s='You hit something hard on the way. Butting against a stack is fine if you come in under 30 m/min; otherwise get more height before trolleying.';
   else if(p&&p.vx>0.3)s=`You set down while it was still swinging (${p.vx.toFixed(2)} m/s sideways). At ${p.L.toFixed(0)} m of rope one full swing takes ${per(p.L).toFixed(1)} s. Start slowing earlier and split the stop in two, about ${(per(p.L)/2).toFixed(1)} s apart.`;
   else if(m.pick&&m.pick.vx>0.3)s=`The pick was swinging (${m.pick.vx.toFixed(2)} m/s). Settle the empty spreader before the last few metres down.`;
@@ -1055,7 +1086,7 @@ function init3d(){
     /* lining: roof panel with its light, the back wall; the air conditioner's indoor unit high on the back wall */
     part(2.04,0.03,1.86,0.6,1.12,0,LN);part(0.55,0.03,0.16,0.55,1.095,0,'#eef1f2');part(0.02,2.37,1.86,-0.43,-0.06,0,LN);
     part(0.22,0.28,0.92,-0.31,0.93,0,'#e2e4e1');part(0.02,0.035,0.84,-0.199,0.83,0,'#2a2f34');
-    /* seat back and headrest, the armrest consoles; right: emergency stop, horn, flippers; left: lock, unlock, 20/40. You sit leaning
+    /* seat back and headrest, the armrest consoles; right: emergency stop, siren, flippers; left: lock, unlock, 20/40. You sit leaning
        forward over them: armrest pods on the seat, nothing down to the floor, so none of it is in the view down (landscape or portrait) */
     part(0.1,0.72,0.48,-0.37,-0.42,0,DK);part(0.09,0.22,0.3,-0.38,0.09,0,DK);
     [-1,1].forEach(s=>{part(0.18,0.08,0.18,-0.34,-0.66,s*0.43,CN);part(0.19,0.02,0.19,-0.34,-0.61,s*0.43,'#1d2227');part(0.04,0.3,0.04,-0.4,-0.85,s*0.43,'#1d2227')});
@@ -1576,6 +1607,7 @@ function init3d(){
       if(e.k==='hit'){if(e.on==='sea')spray(e.x,z0,e.e);else dust(e.x,e.y,z0,e.e,e.on==='box');
         if(e.b==='U'&&e.x<-38&&e.e>2500)for(let i=0;i<4;i++)panel(e.x+RN(-4,4),e.y+RN(3,8),z0+RN(-8,8))}
       else if(e.k==='splash')spray(e.x,z0,e.e);
+      else if(e.k==='snap')dust(e.x,e.y,z0,2500,false);
       else if(e.k==='drop'&&e.on!=='box')dust(e.x,e.y,z0+RN(-2,2),e.e*2,false)}
 
     /* the other phone's crane coming down, worked out here from the moment theirs started to go: the same fall, so it
@@ -1978,7 +2010,7 @@ function hud(p){
     const dx=T.x-p.x,below=Math.max(0,p.y-(S.laden?TIER:0)-T.top);ok=Math.abs(dx)<=(T.tol??C.tol);
     const task=S.landed&&S.lp==='stand'&&S.phase==='stand'?crewMsg():S.landed&&S.lp===S.phase?'Landed · tap '+(S.phase==='pick'?'LOCK':'UNLOCK'):S.landed&&S.lp==='stand'?'All clear · hoist away to '+T.name:
       (S.phase==='pick'?'Pick up · ':'Set down · ')+T.name+(S.phase==='stand'?' · '+({ready:'lashers ready',coming:'lashers coming'}[CR.st]||'lashers in the hut'):'');
-    html=(ok?'Lined up':Math.abs(dx).toFixed(1)+' m '+(dx>0?'ahead ▲':'behind ▼'))+' · '+below.toFixed(1)+' m down<small>'+task+'</small>';
+    html='<span class="d">'+(ok?'Lined up':Math.abs(dx).toFixed(1)+' m '+(dx>0?'ahead ▲':'behind ▼'))+'</span><i> · </i><span class="d">'+below.toFixed(1)+' m down</span><small>'+task+'</small>';
   }else html='–';
   const key=html+ok;if(key!==tindKey){tindKey=key;const ti=$('tind');ti.innerHTML=html;ti.className='tind fl'+(ok?' ok':'')}
   NET.hud();
@@ -2054,9 +2086,13 @@ const SND=(()=>{
     lock:on=>{hit(0,{f:on?150:210,f1:on?210:150,ty:'triangle',v:0.05,d:0.28});[0.3,0.36].forEach(t=>hit(t,{nf:1900,nq:2.2,nv:0.18,nd:0.05}));hit(0.3,{f:160,f1:90,v:0.12,d:0.1})},
     flip:()=>{hit(0,{f:240,f1:330,ty:'triangle',v:0.045,d:0.7,nf:1500,nq:0.8,nv:0.03,nd:0.7});hit(0.7,{f:110,f1:60,v:0.14,d:0.16,nf:700,nq:1.2,nv:0.26,nd:0.09});hit(0.705,{f:520,v:0.05,d:0.1})},
     bump:k=>{[[300,1],[731,0.55],[1287,0.35],[2093,0.2]].forEach(([f,a])=>hit(0,{f:f*R(0.97,1.03),v:0.22*k*a,d:0.35+0.45*a}));hit(0,{f:85,f1:50,v:0.3*k,d:0.2,nf:1300,nq:0.8,nv:0.25*k,nd:0.06})},
-    /* the crane's horn: two blasts of a loud two-tone electric horn up on the machinery house */
-    horn:()=>{const t0=ax.currentTime+d0,out=dst;[[0,0.42],[0.55,0.75]].forEach(([a,L])=>{const t=t0+a,g=ax.createGain(),lp=F('lowpass',2200,0.7);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.16,t+0.03);g.gain.setValueAtTime(0.16,t+L);g.gain.exponentialRampToValueAtTime(1e-4,t+L+0.12);
-      W(lp,g,out);[392,494].forEach(f=>{const o=ax.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(lp);o.start(t);o.stop(t+L+0.15)})})},
+    /* the crane's siren, up on the machinery house: an electronic crane sounder's slow whoop (E2S/Klaxon-type, ~110 dB at 1 m),
+       a harsh square tone swept up from 500 to 1200 Hz over 2.5 s through a small horn speaker, then cut */
+    siren:()=>{const t=ax.currentTime+d0,out=dst,T=2.5,g=ax.createGain(),sh=ax.createWaveShaper(),hp=F('highpass',320,0.7),pk=F('peaking',2400,1.6),lp=F('lowpass',4200,0.7);
+      pk.gain.value=7;const cu=new Float32Array(256);for(let i=0;i<256;i++)cu[i]=Math.tanh(2.2*(i/127.5-1))/Math.tanh(2.2);sh.curve=cu;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.13,t+0.04);g.gain.setValueAtTime(0.13,t+T);g.gain.linearRampToValueAtTime(0,t+T+0.04);W(sh,hp,pk,lp,g,out);
+      [[1,0.6],[1.004,0.4]].forEach(([m,a])=>{const o=ax.createOscillator(),ga=ax.createGain();o.type='square';o.frequency.setValueAtTime(500*m,t);o.frequency.linearRampToValueAtTime(1200*m,t+T);
+        ga.gain.value=a;W(o,ga,sh);o.start(t);o.stop(t+T+0.06)})},
     /* the foreman's phone camera: a small shutter click */
     shutter:()=>{hit(0,{nf:3200,nq:2,nv:0.05,nd:0.02});hit(0.07,{nf:2600,nq:2,nv:0.04,nd:0.025})},
     /* a cone coming out of (or going into) a casting, a long way below: a dull steel clack */
@@ -2218,7 +2254,7 @@ const NET=(()=>{
     $('mp').hidden=true;$('sheet').hidden=true;$('over').hidden=true;paused=false;camOff();
     if(prevMode==null)prevMode=mode;mode='dis';RND=seeded(seed);newScene();
     RM.rows=S.rows.map(r=>({x:r.x,n:r.n,c:r.c.slice()}));RM.lanes=[];rcClear();if(G)G.rbay3d();
-    N.race={dur:d,t0:now()+3500,done:false,lost:false,them:{n:0,h:0,out:false}};lastB=lastSc='';lastCd=null;$('race').hidden=false;
+    N.race={dur:d,t0:now()+3500,done:false,lost:false,them:{n:0,h:0,out:false}};lastB=lastSc='';lastCd=null;$('race').hidden=false;$('app').classList.add('racing');
   }
   const score=()=>({n:S.moves.length,h:S.dmg.heavy,out:!!S.dmg.top});
   const pts=s=>s.n-s.h;
@@ -2230,7 +2266,7 @@ const NET=(()=>{
     card(N.role==='host'&&N.conn?['Race again',()=>startNew()]:null,['Leave race',leave]);
     if(N.role!=='host'&&N.conn)$('overW').textContent+=' The host can start another race.'}
   function card(a,b){const g1=$('overGo'),g2=$('overGo2');g1.hidden=!a;g2.hidden=!b;if(a){g1.textContent=a[0];g1.onclick=a[1]}if(b){g2.textContent=b[0];g2.onclick=b[1]}$('over').hidden=false}
-  function leave(){send({t:'bye'});reset();N.race=null;N.role=null;RND=Math.random;$('race').hidden=true;$('over').hidden=true;$('mp').hidden=true;paused=false;
+  function leave(){send({t:'bye'});reset();N.race=null;N.role=null;RND=Math.random;$('race').hidden=true;$('app').classList.remove('racing');$('over').hidden=true;$('mp').hidden=true;paused=false;
     if(prevMode!=null){mode=prevMode;prevMode=null}newScene()}
   function msg(m){
     if(m.t==='s'){RM.on=true;m.at=now();RM.buf.push(m);if(RM.buf.length>12)RM.buf.shift()}
