@@ -1,0 +1,21 @@
+const {chromium,devices}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+for(const name of ['iPhone 16 Pro Max landscape','iPhone 16 Pro Max']){
+ const d={...devices[name]};delete d.defaultBrowserType;const tag=name.endsWith('landscape')?'L':'P';
+ const c=await b.newContext(d);const pg=await c.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+ await pg.goto('file://'+process.cwd()+'/t2.html');await pg.waitForTimeout(1500);
+ const cdp=await c.newCDPSession(pg);
+ const tap=async sel=>{const bx=await pg.locator(sel).boundingBox();const pt={x:bx.x+bx.width/2,y:bx.y+bx.height/2,id:9};
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pg.waitForTimeout(150)};
+ // put the spreader just above the target so the flippers are easy to see
+ await pg.evaluate(()=>{const S=__S;S.X=S.target.x;S.V=0;S.th=0;S.om=0;S.L=__PV-(S.target.top+3)});
+ await tap('#flW');await tap('#flL');
+ const st1=await pg.evaluate(()=>[__S.fl.W,__S.fl.L,document.getElementById('flW').className,document.getElementById('msg').textContent]);
+ await pg.waitForTimeout(800);await pg.screenshot({path:'k_'+tag+'1.png'});
+ await tap('#flL');const st2=await pg.evaluate(()=>[__S.fl.W,__S.fl.L]);
+ const lay=await pg.evaluate(()=>{const o={};['trkH','lockBtn','flW','flL','trkT','tind','view'].forEach(id=>{const r=document.getElementById(id).getBoundingClientRect();o[id]=[r.left,r.top,r.right,r.bottom].map(Math.round)});o.chips=(r=>[r.left,r.top,r.right,r.bottom].map(Math.round))(document.querySelector('.chips').getBoundingClientRect());o.W=innerWidth;o.H=innerHeight;return o});
+ // overlaps between controls
+ const ids=['trkH','lockBtn','flW','flL','trkT','chips'];const ov=[];for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=lay[ids[i]],q=lay[ids[j]];if(a[0]<q[2]&&q[0]<a[2]&&a[1]<q[3]&&q[1]<a[3])ov.push(ids[i]+'/'+ids[j])}
+ console.log(name,JSON.stringify({afterTapBoth:st1,afterTapLSagain:st2,overlaps:ov}));console.log(JSON.stringify(lay),'errors',errs);
+ await c.close()}
+await b.close()})();
