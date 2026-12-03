@@ -1,11 +1,12 @@
 # STS crane simulator: session brief
 
-iPhone game (landscape, offline web app) for practising a ZPMC ship-to-shore container crane with no anti-sway: swing control, landings, twistlock stand with lashers, damage, structural collapse, two-phone LAN race.
+STS Crane Simulator: iPhone game (landscape, offline web app) simulating a ZPMC ship-to-shore container crane with no anti-sway: swing control, landings, twistlock stand with lashers, damage, structural collapse, two-phone LAN race.
 Live: https://danieltorrents1.github.io/sts-crane-simulator/ (GitHub Pages, root of `main`).
-This brief loads every session and should be enough to start work without reading the 196 KB source. History: `CHANGELOG.md`.
+This brief loads every session and should be enough to start work without reading the 200 KB source. History: `CHANGELOG.md`.
 
 ## State (rewrite on every change)
-- Live: **sts-v32**, the foreman's damage report. Since then: docs only.
+- Live: **sts-v33**: the port rebuilt as a straddle-carrier terminal, a real cab interior, renamed STS Crane Simulator.
+- Open: hoist stick side. ISO 7752-5 puts the STS hoist on the RIGHT joystick; the game has it on the left (cab controllers match the game). Asked the owner 2026-12-03, no answer yet: don't swap unasked.
 - Open: during a race the score chip `#race` covers `#hornBtn` in landscape (and `#tind` on iPhone 15/SE); in portrait it is off-screen, because the base `#race` rule comes after the portrait media query and overrides it. Measured 2026-12-03, not fixed. t20 doesn't check `#race`, `#hornBtn` or `#smokeBtn`.
 
 ## Owner's rules
@@ -13,6 +14,8 @@ This brief loads every session and should be enough to start work without readin
 - No settings screens or options.
 - Hoist stick: pull back = hoist (up), push = lower. Trolley stick: push = out (towards the ship). Trolley stops in ~3 s (`C.tdt`).
 - Publish every update: build, test, push to `main`, confirm it's live.
+- It's a simulator, never a trainer: no "trainer", "training", "practise" or "drill" in names or player-facing text (renamed in v33).
+- Nothing may block the view down from the cab, landscape or portrait (the spreader must stay in sight). Check both `*_play` screenshots.
 
 ## Design notes (from the build so far)
 - Crane sound is mechanical, no motor hum (v23); everything synthesised, no audio files.
@@ -21,7 +24,7 @@ This brief loads every session and should be enough to start work without readin
 
 ## Workflow
 1. `git pull` first: the claude.ai app pushes to `main` too.
-2. Edit only `dev/sts-trainer.html`. Read it by section (outline below), never whole.
+2. Edit only `dev/sts-simulator.html`. Read it by section (outline below), never whole.
 3. `python dev/build.py` (Windows: `py` if needed) rebuilds `index.html` and bumps `sts-vN` in `sw.js`. Every run bumps, so build once, right before committing.
 4. Test from `dev/`: `npm test` (all), or `python make_harness.py` then `node tests/t56.js`. First time: `npm install && npx playwright install chromium`.
 5. Look at it: `python -m http.server 8000` in the root, http://localhost:8000, phone emulation, landscape.
@@ -29,7 +32,7 @@ This brief loads every session and should be enough to start work without readin
 7. Update these docs in the same commit (last section).
 
 ## Files
-- `dev/sts-trainer.html`: CSS ~1-135, HTML ~137-224, game ~230-916, 3D ~917-1801, HUD/sound/race/loop ~1803-2165 (v32). Outline with current line numbers: `grep -n '^\s*/\* ' dev/sts-trainer.html | cut -c1-90`.
+- `dev/sts-simulator.html`: CSS ~1-135, HTML ~137-224, game ~229-919, 3D ~920-1935 (cab interior `cabIn` ~1047, `scenery3d` ~1227), HUD/sound/race/loop ~1936-2314 (v33). Outline with current line numbers: `grep -n '^\s*/\* ' dev/sts-simulator.html | cut -c1-90`.
 - The build drops the source's first 2 lines and keeps `index.html`'s `<head>` (everything before the fonts `preconnect` link) and its closing service-worker `<script>`. Edit those two parts in `index.html` itself; never edit the rest of it.
 - `sw.js` (`const V='sts-vN'`), `manifest.webmanifest`, icons, `README.txt`: published as they are.
 - `dev/make_harness.py` writes `dev/t2.html` (source + test hooks, inserted at `let OBS=[],paused=false;`, which must stay exactly once). `dev/tests/t*.js`: Playwright scripts.
@@ -46,7 +49,7 @@ This brief loads every session and should be enough to start work without readin
 - `mode` dis|load|catch (saved in localStorage `sts-mode`). `newScene()` resets: `fillRows()` (uses `RND`), lanes, `chooseJob()` (discharge: top tier from the waterside; load: lowest tier from the landside; the row beside the last one when it can), `setTarget()`. After rows or lanes change: `rebuild()` = `buildObs()` + `rebuild3d()`.
 - A move: land on the target, `touchdown()`, LOCK (`toggleLock()`), phase stand (discharged boxes carry cones), land on the stand, `crewLand()`, lashers do the cones, all clear, phase place, land, UNLOCK, `finishCycle()`: move record `{time bumps contacts pick place samp lw unsafe rep}`, toast, `coach(m)` (one tip, in priority: lifted on lashers, damage report, lasher wait, contacts, set-down swing, pick swing, hard set-down, bumps, clean).
 - Straddle carriers `dispatchSC(lane,'pick'|'drop')`, `updateSCs()`: discharging, one comes for the box once you are away (`S.pend`); loading, the next box is dropped when you lock.
-- Catch drill `startCatch()`: random swing, done when the swing stays under 0.15 m with the trolley stopped for 1 s.
+- Swing catch `startCatch()` (menu: "Swing catch / swinging load"): random swing, done when the swing stays under 0.15 m with the trolley stopped for 1 s.
 
 ## Physics
 - `step(h,cT,cH)`, fixed 240 Hz: trolley ramps (`tt` up, `tdt` braking), hoist ramps, `softCap()` when lowering out the back (X < -22), variable-length pendulum, then `collide()`.
@@ -71,13 +74,16 @@ This brief loads every session and should be enough to start work without readin
 - Portrait layout is in `@media (orientation:portrait)`. A new control needs: catch-mode visibility (`newScene()` hides lock, flippers, horn), the smoke-mode hide list (`#app.smoke :is(...)`), and t20's overlap list.
 
 ## 3D, sound, race, loop
-- `G=init3d()` (three.js r128) returns `bay3d lanes3d sc3d crew3d rbay3d tilt wreckPose smk scn ...`. `G.scn` = `scenery3d()` (sky, sea, terminal, town, ships, tug, gulls, the crane next door, dust and spray when the other crane falls) with `update draw collapse fxEv rcFocus`. `render3d(p,dt)` each frame: crane parts, ropes, carriers, cab camera (`look`, `cine` auto-turn, shake). `PF` lowers the pixel ratio when fps < 45.
+- `G=init3d()` (three.js r128) returns `cabIn bay3d lanes3d sc3d crew3d rbay3d tilt wreckPose smk scn ...`. `render3d(p,dt)` each frame: crane parts, ropes, carriers, `cabLive()`, cab camera (`look`, `cine` auto-turn, shake). `PF` lowers the pixel ratio when fps < 45.
+- Two render passes: `G.scn.draw` renders the far pass (camera near 150 m, layer 1: meshes `F1` plain, `F2` containers, sky, far sea) then clears depth and draws the near pass (layer 0) over it. So far-pass things must never stand on near-pass ground (they'd be painted over): near = the terminal on the paving (x > -340, |z| < 580), far = everything else. Far ground is tiles of ≤ 400 m that never overlap (`gnd()`): haze is worked out per vertex, so a huge tile goes all haze, and overlapping ground fights for depth far away. Flat ground renders ~1.4× its colour (sun + sky light): pick dark colours.
+- Scenery (`scenery3d()`, seeded, merged into `S1 S2 F1 F2`, no new draw calls): straddle-carrier yard `YD` (shared with the paving in `init3d`): blocks of 24 rows × 6 FEU slots perpendicular to the quay, 4 m row pitch, 1-3 high, one reefer block with walkway; far blocks along the quay as one box per run; parked carriers `strad()`, high-mast lights, workshop, shed, admin, car park, gate; past the fence a train, empty depot, truck park, warehouses, highway, suburbs (houses < 1.9 km, then one patch per two blocks), city towers, hills; silos and a tank farm past the terminal ends. Hidden faces are skipped (`box` `sk` bits +x 1, -x 2, +y 4, -y 8, +z 16, -z 32). Budget: ~115k triangles total, ~230 draw calls; measure before and after any scenery change.
+- Cab interior `cabIn` (cab coordinates: x waterside, y up, z along the quay, seated eye 0,0,0, floor -1.25, roof 1.15): one merged static mesh (frames, lining, seat back, armrest pods, buttons, blind, wiper, radio, AC, jacket, extinguisher, CMS bezel) plus the CMS screen (canvas, redrawn 2 Hz), the lamp bar (landed amber, locked green, unlocked red) and the two master controllers that tilt with `JOY` (set in `frame()`). Pods sit behind x -0.25 with nothing down to the floor so they stay out of the view; the smoke break's hands use `KNOB` at the controllers. The smoke break's `shell` adds walls, floor, door and seat cushion only during the break.
 - `SND` (Web Audio, starts on the first touch): `SND.ev(name,...)` plays an `SFX` entry (clunk rattle brakeOff brakeOn land lock flip bump horn shutter cone radio alarm creak crash bang groan impact crunch twang thud splash crackle breath); `SND.far(name,delay,...)` plays one from a distance; `SND.update()` runs the trolley, hoist, wind and smoke loops.
 - `NET` LAN race: WebRTC data channel, no servers. The SDP is trimmed, deflated and base32'd into an `STS1...` code, shown as a QR code (qrcode-generator) and scanned with jsQR, or shared/pasted. The host sends `{t:'race',seed,dur}` (3/5/10 min); both run `mode='dis'` with `RND=seeded(seed)`, so **anything that decides the bay must use `RND`, never `Math.random`**. Messages: `s` (state, 15 Hz), `b` (bay), `sc` (score), `out` (collapse), `bye`. Score = boxes minus heavy damage. The other crane is `RM` (shown 110 ms behind), drawn at bay 65.
 - `frame()`: input, `SND.update`, `NET.tick`, stop if `paused`, 240 Hz `step` (or `toppleStep`), carriers, crew, trace samples, drill, `render3d`, `hud`. `boot()` starts it. The `window.claude.hot` hooks come from the claude.ai artifact and do nothing elsewhere.
 
 ## Tests: they print, they don't fail. Read the output (`errors []` in every test).
-`t2.html` hooks: `__ev(code)` runs code in the game's scope; also `__S __pause __step __render` and more. Screenshots go to `dev/*.png` (git-ignored). Good output as of v32:
+`t2.html` hooks: `__ev(code)` runs code in the game's scope; also `__S __pause __step __render` and more. Screenshots go to `dev/*.png` (git-ignored). Good output as of v33 (unchanged since v32):
 - t19 swing/landing: lands E1 E3 E4 (8, 15 cm) E4b (4 cm) E4c E7; doesn't land E2 (contact), E4 (20 cm), E4b (8 cm, "missed by 8 cm"), E5, E6 (flipper on top).
 - t20 layout, iPhone 16 Pro Max both ways: `overlaps:[]`.
 - t48 sill hits and topple: stack drop heavy 1; sill 1 leg ≈ 0.73, no topple; sill full topples; the angle grows and `over:true` by t14.

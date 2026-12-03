@@ -1,6 +1,6 @@
 {
-  "name": "STS Swing Trainer",
-  "short_name": "STS Trainer",
+  "name": "STS Crane Simulator",
+  "short_name": "STS Simulator",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

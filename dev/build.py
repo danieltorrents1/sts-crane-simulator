@@ -1,4 +1,4 @@
-"""Build the published app (../index.html) from the source (sts-trainer.html) and bump the offline cache version.
+"""Build the published app (../index.html) from the source (sts-simulator.html) and bump the offline cache version.
 
 Run from anywhere:  python dev/build.py
 three.js and the two QR libraries are inlined so the app works with no signal once installed.
@@ -7,7 +7,7 @@ import os,re
 D=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(D)
 P=lambda *a:os.path.join(*a)
 cur=open(P(ROOT,'index.html'),encoding='utf-8').read()          # the shipped page: its <head> and service-worker tail are kept
-body='\n'.join(open(P(D,'sts-trainer.html'),encoding='utf-8').read().split('\n')[2:])
+body='\n'.join(open(P(D,'sts-simulator.html'),encoding='utf-8').read().split('\n')[2:])
 tag='<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>'
 assert body.count(tag)==1
 body=body.replace(tag,'<script>/* three.js r128, MIT licence, https://threejs.org */\n'+open(P(D,'three.min.js'),encoding='utf-8').read()+'\n</script>')

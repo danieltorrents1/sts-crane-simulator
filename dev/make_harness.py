@@ -1,7 +1,7 @@
 """Write dev/t2.html: the source with local libraries and test hooks (window.__ev runs code inside the game). Tests load it."""
 import os
 D=os.path.dirname(os.path.abspath(__file__))
-s=open(os.path.join(D,'sts-trainer.html'),encoding='utf-8').read()
+s=open(os.path.join(D,'sts-simulator.html'),encoding='utf-8').read()
 for a,b in [('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','three.min.js'),
             ('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js','libs/qrcode-generator-qrcode.min.js'),
             ('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js','libs/jsQR.js')]:s=s.replace(a,b)

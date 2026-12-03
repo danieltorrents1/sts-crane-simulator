@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>STS Swing Trainer</title>
+<title>STS Crane Simulator</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="STS Trainer">
+<meta name="apple-mobile-web-app-title" content="STS Simulator">
 <meta name="theme-color" content="#0b131c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -203,11 +203,11 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
 </div>
 <div class="sheet" id="sheet" hidden>
   <div class="card">
-    <h2>STS Swing Trainer</h2>
+    <h2>STS Crane Simulator</h2>
     <div class="seg" id="modes">
       <button data-mode="dis">Discharge<br>ship → lanes</button>
       <button data-mode="load">Load<br>lanes → ship</button>
-      <button data-mode="catch">Swing catch<br>drill</button>
+      <button data-mode="catch">Swing catch<br>swinging load</button>
     </div>
     <div class="row"><button id="resume">Resume</button><button id="restart">Restart</button></div>
     <section><h3>LAN race</h3>
@@ -281,6 +281,9 @@ const LANES=[-36.5,-40.3,-44.1],LW=3.8;
    them. The crib (man cage) sits on top of the landside sill beam, right beside the stand: with a box on you need about
    16 m (CRIB) under the box to clear it. */
 const SX=-25.5,STH=1.2,CRIB=16;
+/* the straddle-carrier yard behind the quay (scenery3d builds it, the paving follows it): blocks of rows that run inland, xb the
+   quay-side edge of each block and L its length inland; zb where each block starts along the quay and W its width */
+const YD={xb:[-72,-167.6],L:6*12.6,zb:Array.from({length:9},(_,j)=>-512+j*116),W:96};
 const COLS=['#2f6fb5','#c8432f','#3c8a58','#8a9199','#d9822b','#6a58b0','#b9a23a','#1f8a8a','#e6e6e0'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let mode='dis';try{mode=localStorage.getItem('sts-mode')||'dis'}catch(e){}
@@ -862,7 +865,7 @@ $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',()=>{if(NET.race){closeSheet();note('You\'re in a race. Leave it from the menu first.');return}mode=b.dataset.mode;try{localStorage.setItem('sts-mode',mode)}catch(e){}newScene();closeSheet()}));
 
 /* controls */
-const keys=new Set(),ctl={t:0,h:0};let gpPrev=[];
+const keys=new Set(),ctl={t:0,h:0},JOY={t:0,h:0}; /* JOY: what the sticks are asking this frame, for the cab's master controllers */let gpPrev=[];
 addEventListener('keydown',e=>{
   if(e.target&&/^(TEXTAREA|INPUT)$/.test(e.target.tagName))return;
   const k=e.key.toLowerCase();
@@ -975,12 +978,29 @@ function init3d(){
   /* our crane's structure, trolley, spreader and ropes sit in TOP, so a damaged leg can lean the lot and a topple can take it over */
   const CRN=new T3.Group(),TOP=new T3.Group();TOP.matrixAutoUpdate=false;
   add(ST,0.5,4.104,2816,2.75,-2.048,0,'#7f868c',false);
-  {const cv=document.createElement('canvas'),N=4,P=128;cv.width=cv.height=N*P;const c2=cv.getContext('2d');
-    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const k=121+Math.floor(Math.random()*13);c2.fillStyle=`rgb(${k},${k+9},${k+8})`;c2.fillRect(i*P,j*P,P,P)}
-    for(let n=0;n<2600;n++){const k=Math.random()<.5?90:170;c2.fillStyle=`rgba(${k},${k},${k},.18)`;c2.fillRect(Math.random()*N*P,Math.random()*N*P,2,2)}
-    c2.fillStyle='rgba(70,78,80,.75)';for(let i=0;i<N;i++){c2.fillRect(i*P,0,2,N*P);c2.fillRect(0,i*P,N*P,2)}
-    const tx2=new T3.CanvasTexture(cv);tx2.wrapS=tx2.wrapT=T3.RepeatWrapping;tx2.repeat.set(689.5/24,2816/24);tx2.anisotropy=R.capabilities.getMaxAnisotropy();
-    const pv=new T3.Mesh(new T3.PlaneGeometry(689.5,2816),new T3.MeshLambertMaterial({map:tx2}));pv.rotation.x=-Math.PI/2;pv.position.set(-342.25,0.004,0);pv.receiveShadow=true;ST.add(pv)}
+  /* the terminal's paving, from the quay edge back to the fence (x -340) and 580 m each way along the quay: 6 m concrete slabs
+     with faint joints and the odd oil stain. Each 24 m pour gets its own shade and the roadways are darker, so it never reads as
+     one tile repeated. Anything standing on it must be in the near pass: the far pass is drawn first and would be painted over.
+     The zones follow the yard in scenery3d (YD). */
+  {const cv=document.createElement('canvas'),N=8,P=96,W=N*P;cv.width=cv.height=W;const c2=cv.getContext('2d');
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const k=126+Math.floor(Math.random()*8);c2.fillStyle=`rgb(${k},${k+6},${k+6})`;c2.fillRect(i*P,j*P,P,P)}
+    for(let n=0;n<6000;n++){const k=Math.random()<.5?92:168;c2.fillStyle=`rgba(${k},${k},${k},.12)`;c2.fillRect(Math.random()*W,Math.random()*W,2,2)}
+    for(let n=0;n<10;n++){const x=Math.random()*W,y=Math.random()*W,r=5+Math.random()*16,g=c2.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(48,50,52,.2)');g.addColorStop(1,'rgba(48,50,52,0)');c2.fillStyle=g;c2.fillRect(x-r,y-r,2*r,2*r)}
+    for(let n=0;n<5;n++){c2.fillStyle='rgba(60,62,64,.05)';c2.fillRect(Math.random()*W,0,10+Math.random()*12,W)}
+    c2.fillStyle='rgba(84,90,92,.32)';for(let i=0;i<N;i++){c2.fillRect(i*P,0,1.5,W);c2.fillRect(0,i*P,W,1.5)}
+    const tx2=new T3.CanvasTexture(cv);tx2.wrapS=tx2.wrapT=T3.RepeatWrapping;tx2.anisotropy=R.capabilities.getMaxAnisotropy();
+    /* cells split at the zone edges and every 24 m */
+    const XR=YD.xb.map(a=>[a-YD.L,a]),ZR=YD.zb.map(a=>[a,a+YD.W]);
+    const cut=(B,a,b)=>[...new Set([a,b,...B,...Array.from({length:Math.ceil((b-a)/24)},(_,i)=>Math.ceil(a/24)*24+i*24)].filter(v=>v>=a&&v<=b))].sort((p,q)=>p-q);
+    const xs=cut([-46,-290,...XR.flat()],-340,2.75),zs=cut(ZR.flat(),-580,580),inB=(v,L)=>L.some(([a,b])=>v>a&&v<b);
+    const tint=(x,z)=>x>-46?1:x<-290?0.88:inB(x,XR)&&inB(z,ZR)?0.91:0.8;
+    const pour=(i,j)=>{let h=Math.imul(i*73856093^j*19349663,0x5bd1e995);h^=h>>>13;return 0.94+0.06*((h>>>0)%1000)/1000};
+    const pp=[],nn=[],cc=[],uu=[];
+    for(let a=0;a<xs.length-1;a++)for(let b=0;b<zs.length-1;b++){const x0=xs[a],x1=xs[a+1],z0=zs[b],z1=zs[b+1],xm=(x0+x1)/2,zm=(z0+z1)/2,k=tint(xm,zm)*pour(Math.floor(xm/24),Math.floor(zm/24));
+      [[x0,z0],[x0,z1],[x1,z1],[x0,z0],[x1,z1],[x1,z0]].forEach(([x,z])=>{pp.push(x,0.004,z);nn.push(0,1,0);cc.push(k,k,k);uu.push(x/48,z/48)})}
+    const pg=new T3.BufferGeometry();pg.setAttribute('position',new T3.Float32BufferAttribute(pp,3));pg.setAttribute('normal',new T3.Float32BufferAttribute(nn,3));
+    pg.setAttribute('color',new T3.Float32BufferAttribute(cc,3));pg.setAttribute('uv',new T3.Float32BufferAttribute(uu,2));
+    const pv=new T3.Mesh(pg,new T3.MeshLambertMaterial({map:tx2,vertexColors:true}));pv.receiveShadow=true;ST.add(pv)}
   /* straddle-carrier lanes out the back: each lane is a box-wide slot between two yellow lines; the straddle carrier's
      legs run in the 1.4 m between slots. A steel cable-trench cover runs between lane 1 and the landside rail. */
   LANES.forEach(x=>[-1,1].forEach(s=>add(ST,0.13,0.02,140,x+s*(HW+0.02),0.03,0,'#e8bf1e',false)));
@@ -1051,6 +1071,48 @@ function init3d(){
   [-0.45,1.65].forEach(x=>add(cab,0.07,0.07,1.97,x,-1.25,0,bar,false));
   add(cab,0.07,0.07,1.97,1.65,1.15,0,bar,false);add(cab,0.07,0.07,1.97,1.65,-0.35,0,bar,false);
   cab.position.set(-C.cd,TY-C.ce,0);
+  /* the cab inside, after modern STS cabs (cab makers' sheets, ISO 7752-5, PEMA's cab guidance): black window frames, a dark lining
+     so the glass doesn't reflect, the suspended seat's armrest consoles with the master controllers and their buttons, the CMS touch
+     screen on the front-right post, the lamp bar along the bottom of the front glass (landed, locked, unlocked), roller blind and
+     wiper, radio, the split air conditioner, a jacket on its hook, the extinguisher. Nothing sits in the view down through the floor
+     glass, so the spreader stays in sight. Cab coordinates: x waterside, y up, z along the quay, seated eye at 0,0,0, floor -1.25,
+     roof 1.15. Static parts are one merged mesh; the screen, the lamps and the two controllers are small meshes of their own. */
+  const cabIn=(()=>{const o3=new T3.Object3D(),q=new T3.Matrix4(),P=[],N=[],K=[],c=new T3.Color();
+    const part=(w,h,d,x,y,z,col,M)=>{const g=new T3.BoxGeometry(w,h,d).toNonIndexed();if(M)g.applyMatrix4(M);g.translate(x,y,z);
+      P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);c.set(col);for(let i=0;i<g.attributes.position.count;i++)K.push(c.r,c.g,c.b)};
+    const build=m=>{const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(P.splice(0),3));g.setAttribute('normal',new T3.Float32BufferAttribute(N.splice(0),3));
+      g.setAttribute('color',new T3.Float32BufferAttribute(K.splice(0),3));const me=new T3.Mesh(g,m);cab.add(me);return me};
+    const BK='#1c232a',LN='#6b737a',DK='#2c3138',CN='#3b444d';
+    /* frame: centre mullion of the upper front glass, roof rails, side transoms at eye height */
+    part(0.06,1.5,0.06,1.65,0.4,0,BK);[-0.95,0.95].forEach(z=>{part(2.1,0.06,0.06,0.6,1.15,z,BK);part(2.1,0.05,0.05,0.6,0.02,z,BK)});part(0.07,0.07,1.97,-0.45,1.15,0,BK);
+    /* lining: roof panel with its light, the back wall; the air conditioner's indoor unit high on the back wall */
+    part(2.04,0.03,1.86,0.6,1.12,0,LN);part(0.55,0.03,0.16,0.55,1.095,0,'#eef1f2');part(0.02,2.37,1.86,-0.43,-0.06,0,LN);
+    part(0.22,0.28,0.92,-0.31,0.93,0,'#e2e4e1');part(0.02,0.035,0.84,-0.199,0.83,0,'#2a2f34');
+    /* seat back and headrest, the armrest consoles; right: emergency stop, horn, flippers; left: lock, unlock, 20/40. You sit leaning
+       forward over them: armrest pods on the seat, nothing down to the floor, so none of it is in the view down (landscape or portrait) */
+    part(0.1,0.72,0.48,-0.37,-0.42,0,DK);part(0.09,0.22,0.3,-0.38,0.09,0,DK);
+    [-1,1].forEach(s=>{part(0.18,0.08,0.18,-0.34,-0.66,s*0.43,CN);part(0.19,0.02,0.19,-0.34,-0.61,s*0.43,'#1d2227');part(0.04,0.3,0.04,-0.4,-0.85,s*0.43,'#1d2227')});
+    part(0.05,0.01,0.05,-0.39,-0.595,0.485,'#f0c419');part(0.04,0.03,0.04,-0.39,-0.585,0.485,'#d42a1e');
+    [[-0.31,'#1c1c1c'],[-0.35,'#e8c21c'],[-0.39,'#e8c21c']].forEach(([x,col])=>part(0.028,0.016,0.028,x,-0.597,0.37,col));
+    [[-0.31,'#2e9e4f'],[-0.35,'#d6342a'],[-0.39,'#e6e6e0']].forEach(([x,col])=>part(0.028,0.016,0.028,x,-0.597,-0.37,col));
+    /* roller blind rolled up under the roof, the wiper parked along the bottom of the upper front glass */
+    part(0.08,0.08,1.7,1.58,1.07,0,'#2d3338');part(0.02,0.025,0.66,1.62,-0.3,-0.3,'#111417');part(0.015,0.015,0.3,1.615,-0.31,0.07,'#3a3f44');
+    /* radio and handset on the front-left post, a jacket on its hook, the extinguisher by the door */
+    part(0.05,0.3,0.2,1.6,0.2,-0.82,'#2b2f34');part(0.06,0.17,0.06,1.56,0.12,-0.7,'#15181b');
+    part(0.07,0.5,0.34,-0.39,0.5,-0.62,'#ff7a1a');[0.42,0.56].forEach(y=>part(0.075,0.035,0.345,-0.39,y,-0.62,'#dfe5e8'));
+    part(0.13,0.42,0.13,-0.33,-1.03,0.78,'#c22b22');part(0.05,0.06,0.05,-0.33,-0.8,0.78,'#222');
+    /* the lamp bar's housing on the bottom front frame; the CMS screen's bezel turned to face you, on an arm from the front-right post */
+    part(0.06,0.085,0.44,1.6,-1.17,0,BK);
+    o3.position.set(1.25,-0.3,0.72);o3.lookAt(0,0,0);q.makeRotationFromQuaternion(o3.quaternion);
+    part(0.3,0.19,0.035,1.25,-0.3,0.72,'#15191c',q);part(0.34,0.03,0.03,1.45,-0.335,0.72,'#3a3f44');
+    build(new T3.MeshLambertMaterial({vertexColors:true}));
+    const cv=document.createElement('canvas');cv.width=256;cv.height=128;const cms=new T3.CanvasTexture(cv);cms.minFilter=T3.LinearFilter;cms.generateMipmaps=false;
+    const scr=new T3.Mesh(new T3.PlaneGeometry(0.27,0.135),new T3.MeshBasicMaterial({map:cms}));scr.position.copy(o3.position);scr.quaternion.copy(o3.quaternion);scr.translateZ(0.019);cab.add(scr);
+    [-0.12,0,0.12].forEach(z=>part(0.02,0.05,0.08,1.565,-1.17,z,'#000'));const lamps=build(new T3.MeshBasicMaterial({vertexColors:true}));
+    /* the master controllers tilt with your sticks: left hoist (pull back to hoist), right trolley (push for out) */
+    const joy=[-1,1].map(s=>{part(0.026,0.13,0.026,0,0.065,0,'#111');part(0.05,0.09,0.045,0,0.15,0,'#2a2a2a');part(0.03,0.012,0.03,0,0.198,0,s<0?'#c0392b':'#e8c21c');
+      const m=build(new T3.MeshLambertMaterial({vertexColors:true}));m.position.set(-0.29,-0.6,s*0.43);return m});
+    return{cv,cms,lamps,joy,st:'',t:0,on:[new T3.Color('#ffcc33'),new T3.Color('#39f56a'),new T3.Color('#ff3b2e')],off:[new T3.Color('#3d3424'),new T3.Color('#1d3324'),new T3.Color('#3a1f1d')]}})();
   const Y1='#f0b81c';
   [-1.05,1.05].forEach(x=>add(spr,0.32,0.5,12.1,x,0.25,0,Y1));
   [-5.9,5.9].forEach(z=>add(spr,2.44,0.5,0.36,0,0.25,z,Y1));
@@ -1276,13 +1338,23 @@ function init3d(){
     const seaN=new T3.Mesh(new T3.ShapeGeometry(hd),waterM);seaN.rotation.x=-Math.PI/2;seaN.position.y=-2;
     [seaF,seaN].forEach(m=>{m.matrixAutoUpdate=false;m.updateMatrix();m.frustumCulled=false;sc.add(m)});seaF.layers.set(1);
 
-    /* S1/S2: near the crane (plain colours / containers with the corrugation texture). F1/F2: the same for everything past ~1.8 km,
-       drawn in a pass of their own with its own depth range so distant faces don't shimmer */
-    const S1=GB(),S2=GB(),F1=GB(),F2=GB(),near=(x,z)=>Math.hypot(x,z)<1750;
-    /* land beyond the quay (under everything, so it only needs the far pass), the far shore across the water */
-    const LAND='#8a8e88';
-    box(F1,8113,0.1,17600,-4743.5,-0.08,0,LAND,{sk:59});
-    [-1,1].forEach(s=>box(F1,690,0.1,7392,-342,-0.08,s*(1408+3696),LAND,{sk:59}));
+    /* S1/S2: the near pass (plain colours / containers with the corrugation texture). F1/F2: the same in a pass of their own, drawn
+       first with its own depth range so distant faces don't shimmer. The near pass is the terminal, where the paving is (x > -340,
+       |z| < 580); everything else goes in the far pass and must never stand on the near-pass paving, which would paint over it */
+    const S1=GB(),S2=GB(),F1=GB(),F2=GB();
+    /* the land past the paving (far pass only): flat tiles that never overlap, since overlapping ground fights for depth far away,
+       and none bigger than ~400 m, since the haze is worked out at each triangle's corners and a huge tile goes all haze. col: one
+       colour, or a list to pick from per tile (fields) */
+    const gnd=(x0,x1,z0,z1,col,t=400)=>{const nx=Math.ceil((x0-x1)/t),nz=Math.ceil((z1-z0)/t),dx=(x0-x1)/nx,dz=(z1-z0)/nz;
+      for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)box(F1,dx,0.1,dz,x0-(i+0.5)*dx,-0.08,z0+(j+0.5)*dz,Array.isArray(col)?pk(col):col,{sk:59})};
+    const FLD=['#56603f','#5b6543','#525c3c','#5f6646','#4f5a3a','#626a48'],IND='#62645d';
+    /* along the quay past the paving: port land, then coast */
+    [-1,1].forEach(s=>{gnd(3,-340,s>0?580:-2200,s>0?2200:-580,'#6b7070');gnd(3,-340,s>0?2200:-8800,s>0?8800:-2200,FLD,500)});
+    /* behind the fence: perimeter road, industry with the rail siding in it, the highway, then farmland and suburbs to the hills */
+    gnd(-340,-354,-2600,2600,'#3f4244');gnd(-354,-362,-2600,2600,IND);
+    gnd(-362,-382,-1400,1400,'#57524b');[-1,1].forEach(s=>gnd(-362,-382,s>0?1400:-2600,s>0?2600:-1400,IND));
+    gnd(-382,-940,-2600,2600,IND);gnd(-940,-953,-2600,2600,'#3c3f42');gnd(-953,-957,-2600,2600,'#4f5a3a');gnd(-957,-970,-2600,2600,'#3c3f42');
+    [-1,1].forEach(s=>gnd(-340,-970,s>0?2600:-8800,s>0?8800:-2600,FLD,500));gnd(-970,-8800,-8800,8800,FLD,500);
     box(F1,5100,33,8600,6250,-14,-3700,'#7d8479',{sk:57});box(F1,4700,33,500,6450,-14,850,'#7d8479',{sk:57});box(F1,4100,33,500,6750,-14,1350,'#7d8479',{sk:57});
     /* our own crane: red and white bands on the boom tip */
 
@@ -1312,7 +1384,9 @@ function init3d(){
     tower(S1,40,12,29,6.4,305,[[14,'#ecebe4'],[1.2,GL],[2.8,'#ecebe4'],[1.2,GL],[2.8,'#ecebe4']]);box(S1,44,0.6,13,29,28.7,305,'#d8d8d0');
     tower(S1,7,6,29,6.5,297,[[9,'#ecebe4'],[2.5,'#b23a2c']]);
     [249,262,275,288,320,333,346,359,372,385,398,411,424,437,450].forEach(z=>{box(S1,48.5,0.6,12.5,29,6.7,z,'#5d6670');
-      ROWS.forEach((x,i)=>{const edge=Math.min(i,18-i),n=Math.max(0,Math.min(7,Math.round(rr(2,7.5)-(edge<2?2-edge:0))));stack(S2,x-1,DECK,z,n)})});
+      /* the rows touch, so a box's side is only drawn where the next stack is lower */
+      const hs=ROWS.map((x,i)=>{const edge=Math.min(i,18-i);return Math.max(0,Math.min(7,Math.round(rr(2,7.5)-(edge<2?2-edge:0))))});
+      ROWS.forEach((x,i)=>{for(let t=0;t<hs[i];t++)box(S2,2.44,TIER-0.02,12.1,x-1,DECK+t*TIER+TIER/2,z,pk(YC),{sk:(t<hs[i]-1?12:8)|(hs[i+1]>t?1:0)|(i>0&&hs[i-1]>t?2:0),v0:DECK+t*TIER,ao:0.82})})});
     /* tug alongside our ship */
     function tug(b){box(b,9,2.75,24,0,-1.225,0,'#2a2e33');box(b,9,0.5,24,0,0.4,0,'#b8342a');box(b,6.4,3.25,6,0,-0.975,15,'#2a2e33');box(b,6.8,1,1,0,0,18.5,'#111');
       box(b,6,2.8,9,0,2.05,2,'#e8e8e2');tower(b,5.2,4.6,0,3.45,4,[[1.1,'#e8e8e2'],[0.75,'#22303a']]);box(b,5.6,0.3,5,0,5.45,4,'#e8e8e2');box(b,1.8,2.8,1.6,0,4.85,-1.6,'#c23b2f');
@@ -1328,26 +1402,87 @@ function init3d(){
     const wake=new T3.Mesh(wg,new T3.MeshBasicMaterial({map:new T3.CanvasTexture(wc),transparent:true,depthWrite:false,opacity:0.8,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}));
     wake.position.y=0.06;tugB.add(wake);
 
-    /* the yard behind the quay: container blocks, gantry cranes over some of them, light towers, sheds */
-    const BX=[-100,-127,-154,-181,-208],BZ=[-380,-230,-80,70,220];
-    BX.forEach((bx,bi)=>BZ.forEach((bz,zi)=>{const full=rr(0.35,1);
-      for(let r=0;r<6;r++)for(let k=0;k<10;k++){const u=rnd();const n=u>full?0:u<full*0.12?1:u<full*0.35?2:u<full*0.7?3:4;stack(S2,bx-r*2.84,0,bz+k*12.8,n)}
-      if((bi*5+zi)%3===1){const z=bz+rr(15,110),xa=bx+3.6,xb=bx-5*2.84-3.6;
-        [xa,xb].forEach(x=>[-5.5,5.5].forEach(e=>{box(S1,0.9,19,0.9,x,9.5,z+e,'#e6e4dc',{sk:8});box(S1,1.2,0.9,2.6,x,0.45,z+e,DK,{sk:8})}));
-        [-5.5,5.5].forEach(e=>box(S1,xa-xb+0.9,1.4,1.1,(xa+xb)/2,19.7,z+e,'#e6e4dc'));[xa,xb].forEach(x=>box(S1,1.1,1.4,12,x,19.7,z,'#e6e4dc'));
-        box(S1,4,1.8,6.5,(xa+xb)/2+rr(-6,6),21.3,z,'#3c6fa8')}}));
-    [-92,-147.6,-201.6].forEach(x=>[-247,-97,52.6,202.6].forEach(z=>{
-      box(S1,0.8,34,0.8,x,17,z,'#9aa1a6',{sk:8});box(S1,4.2,1.1,4.2,x,34.55,z,'#6c7378')}));
-    [[-305,-330,70,130],[-300,-170,60,120],[-310,10,80,140],[-302,190,64,120],[-320,350,90,110]].forEach(([x,z,w,d],i)=>{const h=rr(10,14),wc2=i%2?'#cfd2cb':'#7f99ad';
-      box(S1,w,h,d,x,h/2,z,wc2,{sk:8,ao:0.85});box(S1,w+1,0.5,d+1,x,h+0.25,z,'#aeb5b9')});
-    box(S1,22,18,40,-262,9,-470,'#d9d6cc',{sk:8});box(S1,22.2,1,40.2,-262,6,-470,'#3a4a58');box(S1,22.2,1,40.2,-262,10,-470,'#3a4a58');box(S1,22.2,1,40.2,-262,14,-470,'#3a4a58');
-    /* empty-container depots and trucks parks past the sheds */
-    for(let x=-400;x>=-560;x-=40)for(let z=-1290;z<1300;z+=60){if(rnd()>0.45)continue;const L=Math.floor(rr(3,8));for(let k=0;k<L;k++)stack(S2,x-k*2.84,0,z,Math.floor(rr(1,6)))}
-    /* the town: low blocks thinning into the haze, and a cluster of towers inland */
-    const TC=['#d8d2c4','#c9c3b5','#b7b9b6','#e2dfd6','#a89d8c','#c4b39a','#9ea6ab','#d6cdbd'],RF=['#8d5a49','#6f7378','#a7a29a','#5f6a73'];
-    for(let gx=-20;gx>-4200;gx-=70)for(let gz=-3600;gz<3600;gz+=70){if(gx>-760&&Math.abs(gz)<1500)continue;const dd=Math.hypot(gx,gz);if(rnd()>Math.min(0.5,450/dd))continue;
-      const w=rr(14,40),d=rr(14,40),h=dd<1500?rr(5,16):rr(6,30),x=gx+rr(-14,14),z=gz+rr(-14,14),b=near(x,z)?S1:F1;box(b,w,h,d,x,h/2,z,pk(TC),{sk:8,ao:0.8});if(h<14)box(b,w+0.6,0.6,d+0.6,x,h+0.3,z,pk(RF))}
+    /* the container yard. A straddle-carrier terminal, so the rows run inland from the quay (perpendicular to it), side by side
+       4 m apart (a box and the 1.5 m wheel space for the carriers' legs), stacked 1-3 high and filled from one end in runs of the
+       same height; a row's boxes mostly come off the same few lines. Box ends that touch inside a row, bottoms and covered tops are
+       left out. One block is reefers, plugged in at the row ends. The layout is YD; the paving's zones follow it. */
+    const RP=4,SP=12.6,NS=YD.L/SP,NR=24;
+    const rowH=()=>{const H=rnd()<0.55?3:rnd()<0.9?2:1,f=rr(0.6,1.2),rev=rnd()<0.3,hs=[];
+      for(let k=0;k<NS;k++){let n=(rev?NS-1-k:k)<f*NS?H:0;const u=rnd();if(n){if(u<0.12)n--;else if(u<0.15)n=0}else if(u<0.1)n=1;hs.push(n)}return hs};
+    /* one row from its quay end x0 inland; far: a run of equal stacks as one long box per tier */
+    function yrow(b,x0,z,hs,cols,far){
+      if(far){let k=0;while(k<NS){let e=k;while(e+1<NS&&hs[e+1]===hs[k])e++;
+        for(let i=0;i<hs[k];i++)box(b,(e-k+1)*SP-0.41,TIER-0.02,2.44,x0-(k+e+1)*SP/2,i*TIER+TIER/2,z,pk(cols),{sk:i<hs[k]-1?12:8,v0:i*TIER,ao:0.82});k=e+1}return}
+      for(let k=0;k<NS;k++){const n=hs[k];for(let i=0;i<n;i++){let sk=8|(i<n-1?4:0);if(k<NS-1&&hs[k+1]>i)sk|=2;if(k>0&&hs[k-1]>i)sk|=1;
+        box(b,12.19,TIER-0.02,2.44,x0-k*SP-SP/2,i*TIER+TIER/2,z,rnd()<0.78?pk(cols):pk(YP),{sk,v0:i*TIER,ao:0.82})}}}
+    /* a straddle carrier like the ones in the lanes, merged into the scenery: ax 1 drives along x, 0 along z; col: the box it carries */
+    function strad(b,x,z,ax,col){const B=(w,h,d,u,y,v,c,o)=>ax?box(b,d,h,w,x+v,y,z+u,c,o):box(b,w,h,d,x+u,y,z+v,c,o);
+      [-1,1].forEach(s=>{B(0.5,0.6,9.4,s*2.0,1.55,0,'#4a5057');[-3.6,3.6].forEach(d=>B(0.45,7.5,0.6,s*1.85,5.6,d,'#e6e3d8',{sk:8}));B(0.5,0.7,8.4,s*1.85,9.3,0,'#c8432f');
+        [-4.1,4.1].forEach(d=>B(0.45,1.24,1.24,s*2.0,0.62,d,'#151515',{sk:8}))});
+      [-3.6,3.6].forEach(d=>B(4.2,0.6,0.6,0,9.3,d,'#c8432f'));B(1.6,1.6,1.8,1.4,10.4,3.3,'#e6e3d8');B(2.44,0.32,12.1,0,5.9,0,'#f0b81c');
+      if(col)B(2.44,TIER-0.02,12.1,0,5.74-TIER/2,0,col)}
+    /* a real fleet mix, mostly maroon, blue, grey and white */
+    const REF=['#e6e7e2','#dcdedb','#eeeeea'],YP=['#7e2f2a','#8f3a2c','#6e2a2a','#24406b','#2b4f86','#1f3558','#2f5f9e','#6d8fb3','#8e969c','#9aa1a6','#5a6672','#d9dad5','#c9c4b8','#c06b2c','#3f7d55','#1f7f86','#bfa140','#8b3b63'];
+    YD.xb.forEach((bx,bi)=>YD.zb.forEach((bz,zi)=>{const fr=bi===1&&zi===1;
+      for(let r=0;r<NR;r++){const z=bz+1.22+r*RP,hs=rowH();if(fr)hs.forEach((n,k)=>hs[k]=Math.min(n,2));
+        /* now and then a carrier at the quay end of a row, setting a box down or lifting one */
+        if(!fr&&rnd()<0.035){hs[0]=0;strad(S1,bx-SP/2,z,1,rnd()<0.7?pk(YC):null)}
+        yrow(S2,bx,z,hs,fr?REF:[pk(YP),pk(YP),pk(YP)])}
+      /* reefers: a power pillar at the quay end of each row, and the plug-in walkway along the inland end */
+      if(fr){const x=bx-YD.L-1.3;for(let z=bz;z<=bz+YD.W;z+=8)box(S1,0.3,6.2,0.3,x,3.1,z,'#8f979d',{sk:8});
+        [2.75,5.35].forEach(y=>{box(S1,1.6,0.12,YD.W,x,y,bz+YD.W/2,'#6f777d');box(S1,0.06,0.06,YD.W,x-0.8,y+1.05,bz+YD.W/2,'#e8c21c')});
+        for(let r=0;r<NR;r++)box(S1,0.4,1.4,0.4,bx+0.9,0.7,bz+1.22+r*RP,'#7b8288',{sk:8})}}));
+    /* the yard carries on along the quay, in the far pass past the paving */
+    [YD.xb[0]].forEach(bx=>[-1,1].forEach(s=>[0,1].forEach(j=>{const bz=s>0?600+j*116:-696-j*116;
+      for(let r=0;r<NR;r++)yrow(F2,bx,bz+1.22+r*RP,rowH(),[pk(YP),pk(YP)],true)})));
+    /* high-mast lights at the roadway crossings, and carriers on the roads */
+    [YD.xb[0]-YD.L-10,YD.xb[1]-YD.L-23].forEach(x=>YD.zb.forEach((bz,j)=>{if(j%2)return;const z=bz-10;
+      box(S1,0.9,36,0.9,x,18,z,'#9aa1a6',{sk:8});box(S1,4.6,1.2,4.6,x,36.6,z,'#6c7378');box(S1,3.6,0.4,3.6,x,35.8,z,'#efe9cf')}));
+    [[-59,-230,0],[-59,170,0],[-59,430,0],[-157.6,-120,0],[-157.6,240,0],[-266,-350,0],[-266,60,0],[-120,-406,1],[-200,174,1],[-95,290,1]].forEach(([x,z,a])=>strad(S1,x,z,a,rnd()<0.6?pk(YC):null));
+    /* the back of the terminal (x -290 to -335): workshop, a stuffing shed, the admin block and staff car park, the truck gate */
+    box(S1,40,17,92,-312,8.5,-200,'#cfd2cb',{sk:8,ao:0.85});box(S1,41,0.6,93,-312,17.3,-200,'#9ea7ad');
+    box(S1,40,12,150,-312,6,180,'#7f99ad',{sk:8,ao:0.85});box(S1,41,0.6,151,-312,12.3,180,'#aeb5b9');
+    box(S1,22,18,40,-312,9,-440,'#d9d6cc',{sk:8});[6,10,14].forEach(y=>box(S1,22.2,1,40.2,-312,y,-440,'#3a4a58'));
+    const CC=['#e8e8e6','#2b2f36','#8e969c','#b8bcc0','#7a1f1f','#264a7a','#d6d2c8'];
+    for(let r=0;r<4;r++)for(let k=0;k<18;k++)if(rnd()<0.72)box(S1,4.4,1.45,1.85,-298-r*10,0.72,-540+k*2.6,pk(CC),{sk:8});
+    box(S1,26,0.9,34,-331,6.6,-330,'#d8dcdf');[-343,-335,-327,-319].forEach(z=>box(S1,3.2,2.8,2.2,-331,1.4,z,'#e9edf0',{sk:8}));
+    [-343.5,-318.5].forEach(x=>[-346,-314].forEach(z=>box(S1,0.5,6.2,0.5,x,3.1,z,'#9aa1a6',{sk:8})));
+
+    /* past the fence, all far pass: perimeter road, a rail siding with a container train, an empty-container park, a truck park,
+       warehouses with trailers at their docks, tree belts and the highway */
+    for(let i=0;i<40;i++){const z=-1250+i*19.4;box(F1,2.6,1.1,18.6,-372,1.25,z,'#3d4247',{sk:8});if(rnd()<0.85)stack(F2,-372,1.8,z,1)}
+    [-1271,-1293].forEach(z=>box(F1,3,4.4,21,-372,2.6,z,'#d3a42a',{sk:8}));
+    const EC=['#7e2f2a','#24406b','#8e969c','#c9c4b8','#3f7d55','#1f7f86','#c06b2c','#5a6672','#a8322a'];
+    [[-398,150,12,26],[-398,-470,12,14]].forEach(([x0,z0,nr,ns])=>{for(let r=0;r<nr;r++){let k=0;while(k<ns){const L=Math.min(ns-k,Math.floor(rr(2,6))),n=Math.floor(rr(4,7.99));
+      if(rnd()>0.07)box(F2,2.44,n*TIER-0.02,L*12.5-0.3,x0-r*2.6,n*TIER/2,z0+(k+L/2-0.5)*12.5,pk(EC),{sk:8,v0:0,ao:0.85});k+=L}}});
+    for(let r=0;r<3;r++)for(let k=0;k<22;k++){if(rnd()<0.3)continue;const x=-446-r*19,z=-250+k*4.4;box(F1,12.6,1.4,2.5,x,1.3,z,'#4a4f55',{sk:8});
+      box(F1,2.5,3.1,2.5,x+7.6,1.6,z,pk(['#e8e8e2','#c8412f','#2f5f9e','#8e969c','#d9a21b']),{sk:8});if(rnd()<0.6)stack(F2,x,2,z,1,true)}
+    for(let x=-500;x>-880;x-=130)for(let z=-2500;z<2500;z+=175){if(x>-640&&Math.abs(z)<700||rnd()<0.2)continue;
+      const w=rr(55,100),d=rr(70,140),h=rr(9,14),cx=x-w/2,cz=z+rr(-12,12);box(F1,w,h,d,cx,h/2,cz,pk(['#d3d5d0','#c9ccc6','#b9c2c8','#dcd8cc','#a9b8c3']),{sk:8,ao:0.85});
+      box(F1,w+0.8,0.5,d+0.8,cx,h+0.25,cz,pk(['#7f878b','#6e767b','#8a9090','#768086']));
+      if(rnd()<0.6)for(let t=0,nt=Math.floor(rr(3,9));t<nt;t++)box(F1,12.5,3.6,2.5,cx+w/2+7.5,1.8,cz-d/2+8+t*4.2,pk(['#e8e8e2','#c8412f','#2f5f9e','#8e969c']),{sk:8})}
+    const TRC=['#2e4529','#38512f','#425631','#293c27','#4a5e38'],tree=(x,z,s)=>{const h=rr(5,10)*s,w=rr(4,8)*s;box(F1,w,h,w*rr(0.8,1.2),x,h/2,z,pk(TRC),{sk:8,ao:0.75})};
+    for(let z=-2600;z<2600;z+=14)if(rnd()<0.7)tree(-925+rr(-6,6),z,1);
+    /* suburbs: houses along a street grid with gardens and street trees, thinning with distance. Past ~1.9 km a whole block is one
+       low patch of roofs and trees, which is all you could make out from the cab */
+    const TC=['#d8d2c4','#c9c3b5','#b7b9b6','#e2dfd6','#a89d8c','#c4b39a','#9ea6ab','#d6cdbd'];
+    const ROOF=['#7a4436','#6b3d31','#555a5e','#474f57','#86827b','#97928a','#5f554c','#a19c91'],PT=['#6b6259','#61625c','#685d53','#545c50','#666058'];
+    for(let gx=-1000;gx>-3700;gx-=110)for(let gz=-3600;gz<3600;gz+=150){if(gx<-1950&&gx>-2850&&gz>-1500&&gz<-300)continue;
+      const dd=Math.hypot(gx,gz);if(rnd()>Math.min(0.92,2400/dd))continue;
+      if(dd<1900){for(const rx of [gx-26,gx-80])for(let lz=gz-56;lz<gz+60;lz+=24){const u=rnd();
+        if(u<0.58){const w=rr(9,13),d=rr(11,15),h=rr(4,6.5);box(F1,w,h,d,rx+rr(-2,2),h/2,lz,pk(ROOF),{sk:8,ao:0.85})}else if(u<0.78)tree(rx+rr(-4,4),lz,0.8)}}
+      else if(!(Math.round(-gx/110)%2)){const h=rr(3.5,6.5);box(F1,rr(190,210),h,rr(120,138),gx-110,h/2,gz,pk(PT),{sk:8,ao:0.85})}}
+    for(let i=0;i<40;i++){const x=rr(-1950,-2850),z=rr(-1500,-300),w=rr(20,40),h=rr(12,45);box(F1,w,h,w*rr(0.8,1.3),x,h/2,z,pk(TC),{sk:8,ao:0.85})}
     for(let i=0;i<26;i++){const x=rr(-2100,-2700),z=rr(-1300,-500),w=rr(22,44),h=rr(45,190);box(F1,w,h,w*rr(0.8,1.3),x,h/2,z,pk(['#8ea4b8','#cfc6b3','#e2e4e0','#5a6570','#9fb3c4','#b9b2a5']),{sk:8,ao:0.9})}
+    /* hills on the horizon inland: two ridges, the far one hazier and bluer. Only the slope facing the port is drawn */
+    [[-4600,-5500,'#6f7f62',90,170,0.0009,0.0023],[-6400,-7500,'#7a8a92',180,300,0.0006,0.0015]].forEach(([x0,x1,col,hb,ha,k1,k2])=>{cA.set(col);
+      const p1=rr(0,6.28),p2=rr(0,6.28),hz=z=>hb+ha*(0.5+0.32*Math.sin(z*k1+p1)+0.18*Math.sin(z*k2+p2));
+      for(let z=-9000;z<9000;z+=240){const h0=hz(z),h1=hz(z+240),hm=(h0+h1)/2,l=Math.hypot(hm,x0-x1),nx=hm/l,ny=(x0-x1)/l;
+        [[x0,0,z],[x1,h0,z],[x1,h1,z+240],[x0,0,z],[x1,h1,z+240],[x0,0,z+240]].forEach(q=>pv(F1,q[0],q[1],q[2],nx,ny,0))}});
+    /* past the ends of the container terminal: grain silos one way, a tank farm the other */
+    for(let i=0;i<10;i++)cyl(F1,5.6,34,-58-(i%2)*11.6,0,1240+Math.floor(i/2)*11.6,'#d9dbd6',12);
+    box(F1,26,6,60,-64,37,1263,'#c9cbc6');box(F1,40,18,120,-130,9,1300,'#b9c2c8',{sk:8});
+    for(let i=0;i<12;i++)cyl(F1,rr(13,19),rr(13,18),-70-(i%4)*48,0,-1250-Math.floor(i/4)*48,pk(['#e6e6e2','#d4d6d2','#c9cbc6']),12);
     /* across the water: another terminal, tanks, sheds, a skyline */
     for(let i=0;i<6;i++)crane(F1,3702,-2700+i*170,-1,i===2||i===5?UP:0,i===2||i===5?-40:rr(-20,30),i===2||i===5?null:rr(15,35));
     for(let i=0;i<60;i++){const x=rr(3790,4100),z=rr(-2780,-1650);const n=Math.floor(rr(2,6));for(let k=0;k<4;k++)stack(F2,x-k*2.84,2.5,z,n)}
@@ -1548,9 +1683,7 @@ function init3d(){
     [-1,1].forEach(s=>add(door,0.03,0.2,0.04,0.27,-0.2,s*0.04,'#9aa3aa',false));
     /* seat, and the two master-controller consoles: hoist on the left, trolley on the right */
     const DK='#2c3138';
-    add(shell,0.12,0.36,0.12,-0.12,-1.07,0,'#1d2227');add(shell,0.5,0.12,0.5,-0.12,-0.83,0,DK);add(shell,0.1,0.72,0.48,-0.4,-0.42,0,DK);add(shell,0.09,0.22,0.3,-0.41,0.09,0,DK);
-    [-1,1].forEach(s=>{add(shell,0.5,0.56,0.18,-0.1,-0.97,s*0.43,'#3b444d');add(shell,0.52,0.04,0.2,-0.1,-0.67,s*0.43,'#1d2227',false);
-      add(shell,0.03,0.12,0.03,0.05,-0.59,s*0.43,'#111',false);add(shell,0.055,0.06,0.055,0.05,-0.51,s*0.43,'#2a2a2a',false)});
+    add(shell,0.12,0.36,0.12,-0.12,-1.07,0,'#1d2227');add(shell,0.5,0.12,0.5,-0.12,-0.83,0,DK); /* back, headrest and consoles: cabIn in init3d */
     /* hangers up to the trolley; the walkway with its railing, mid rail and toe board */
     [-1,1].forEach(s=>add(shell,0.14,2.9,0.14,0.6,2.76,s*0.62,'#cfd5da'));add(shell,0.16,0.16,1.4,0.6,4.12,0,'#cfd5da');
     add(shell,1.65,0.05,1.1,0.425,-1.275,1.55,'#58616a');[-0.2,1.05].forEach(x=>add(shell,0.08,0.08,1.1,x,-1.33,1.55,'#8d969d'));
@@ -1624,7 +1757,7 @@ function init3d(){
     const HC1=(t=>Math.atan2(t.z,t.x))(PC.c.getTangentAt(1,v()));
     const Z={E:v(),B:v(),bv:false,sw:0,hb:0,gy:0,gp:0,H:[v(),v()],rk:0,m:0,lk:0,dw:0,dh:0,lw:0,L:v(),cig:0,lit:0,drag:0,exh:0,light:false,flame:false,door:0};
     const bp=(o,f,r,u)=>{const c=Math.cos(Z.hb),s=Math.sin(Z.hb);return o.set(Z.E.x+c*f-s*r,Z.E.y+u,Z.E.z+s*f+c*r)};
-    const KNOB=[new V3(0.0,-0.5,0.43),new V3(0.0,-0.5,-0.43)],HR=new V3(1.14,-0.06,1.68),HL=new V3(1.15,-0.07,1.37),STUB=new V3(1.12,-0.04,1.6);
+    const KNOB=[new V3(-0.31,-0.45,0.43),new V3(-0.31,-0.45,-0.43)],HR=new V3(1.14,-0.06,1.68),HL=new V3(1.15,-0.07,1.37),STUB=new V3(1.12,-0.04,1.6);
     const handle=(o,inside)=>o.set(0.65-0.72*Z.door+0.27,-0.2,inside?0.9:1.1);
     const sides=()=>{bp(Z.H[0],0.06,0.24,-0.88);bp(Z.H[1],0.06,-0.24,-0.88)};
     function sit(u){Z.hb=0;Z.bv=u>0.55;Z.B.set(lerp(-0.12,0.3,ss(0,0.6,u)),lerp(-0.7,FLR+0.9,ss(0.3,1,u)),0);Z.E.set(lerp(0,0.35,ss(0,0.6,u))+0.1*Math.sin(Math.PI*cl(u*1.2)),lerp(0,EYE,ss(0.3,1,u))-0.06*Math.sin(Math.PI*cl(u*1.6)),0);
@@ -1777,7 +1910,7 @@ function init3d(){
     return{M,update,cam:camSet};
   }
   const smk=smoke3d();
-  return{R,sc,cam,mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,cones,dent,dentH,tag,crew3d,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,wreckPose,camM,
+  return{R,sc,cam,cabIn,mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,cones,dent,dentH,tag,crew3d,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,wreckPose,camM,
     v:new T3.Vector3(),up:new T3.Vector3(0,1,0),a:new T3.Vector3(),b:new T3.Vector3(),d:new T3.Vector3()};
 }
 function rebuild3d(){
@@ -1790,10 +1923,26 @@ function resize3d(){
 }
 const RT=[[0.9,1.5],[0.9,2.1],[-0.9,1.5],[-0.9,2.1],[0.9,-1.5],[0.9,-2.1],[-0.9,-1.5],[-0.9,-2.1]];
 const RB=[[0.45,0.8],[0.45,1.1],[-0.45,0.8],[-0.45,1.1],[0.45,-0.8],[0.45,-1.1],[-0.45,-0.8],[-0.45,-1.1]];
+/* the cab's live bits: lamp bar, master controllers, and the CMS screen redrawn twice a second */
+function cabLive(p,dt,kf){
+  const ci=G.cabIn,st=(S.landed?'1':'0')+(S.laden?'1':'0');
+  if(st!==ci.st){ci.st=st;const a=ci.lamps.geometry.attributes.color;[S.landed,S.laden,!S.laden].forEach((on,i)=>{const c=on?ci.on[i]:ci.off[i];for(let k=0;k<36;k++)a.setXYZ(i*36+k,c.r,c.g,c.b)});a.needsUpdate=true}
+  ci.joy[0].rotation.z+=(0.35*JOY.h-ci.joy[0].rotation.z)*kf;ci.joy[1].rotation.z+=(-0.35*JOY.t-ci.joy[1].rotation.z)*kf;
+  ci.t-=dt;if(ci.t>0)return;ci.t=0.5;
+  const x=ci.cv.getContext('2d'),gust=0.55+0.45*Math.sin(S.t*0.37)*Math.sin(S.t*0.13+1.3),bc=S.boxCol||'#000000';
+  const load=S.laden&&mode!=='catch'?8+(bc.charCodeAt(2)*7+bc.charCodeAt(4)*3)%22+0.1*(bc.charCodeAt(5)%10):0;
+  x.fillStyle='#0c1822';x.fillRect(0,0,256,128);x.fillStyle='#1e3a52';x.fillRect(0,0,256,24);
+  x.fillStyle='#cfe3f2';x.font='bold 15px sans-serif';x.fillText('CMS',8,17);x.fillText('WIND '+(4+5*gust).toFixed(0)+' m/s',150,17);
+  x.font='bold 21px sans-serif';
+  [['LOAD',load.toFixed(1)+' t'],['HOIST',p.y.toFixed(1)+' m'],['TROLLEY',(S.X>=0?'+':'')+S.X.toFixed(1)+' m']].forEach(([k,v],i)=>{x.fillStyle='#7fa3bf';x.fillText(k,8,50+i*26);x.fillStyle='#ffffff';x.fillText(v,120,50+i*26)});
+  x.fillStyle=S.laden?'#39f56a':S.landed?'#ffcc33':'#ff6b5e';x.fillRect(244,30,8,90);
+  ci.cms.needsUpdate=true;
+}
 function render3d(p,dt){
   if(!G)return;
   G.trol.position.x=S.X;
   const kf=1-Math.exp(-10*dt);
+  cabLive(p,dt,kf);
   G.flips.forEach(f=>{const tg=S.fl[f.s>0?'W':'L']?0:f.stow;if(Math.abs(tg-f.a)>1e-3){f.a+=(tg-f.a)*kf;f.pv.rotation.x=f.a}});
   G.spr.position.set(p.x,p.y,0);G.load.visible=S.laden;if(S.laden)G.load.material=G.mat(S.boxCol,true);
   G.cones.forEach((c,i)=>{c.visible=S.laden&&!!S.cones[i]});G.dent.visible=S.laden&&S.boxDmg>0;G.dentH.visible=S.laden&&S.boxDmg>1;G.tag.visible=S.laden&&S.tagged;G.crew3d(S.t);
@@ -2159,7 +2308,7 @@ $('mpTxt').addEventListener('input',e=>NET.paste(e.target.value));
 function frame(t){
   requestAnimationFrame(frame);
   let dt=(t-last)/1000;last=t;if(dt<=0)return;if(dt>0.25)dt=0.25;
-  const [cT0,cH0]=readInput(),dn=!!S.dmg.top,fz=dn||NET.frozen(),cT=brk||fz?0:cT0,cH=brk||fz?0:cH0;
+  const [cT0,cH0]=readInput(),dn=!!S.dmg.top,fz=dn||NET.frozen(),cT=brk||fz?0:cT0,cH=brk||fz?0:cH0;JOY.t=cT;JOY.h=cH;
   SND.update(dt,cT,!paused);
   NET.tick(dt);
   if(paused)return;

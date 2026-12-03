@@ -1,4 +1,4 @@
-STS Swing Trainer - phone app version
+STS Crane Simulator - phone app version
 
 1. Put every file in this folder on any static web host (GitHub Pages, Netlify, Cloudflare Pages...). Keep them together, at the same level.
 2. On the iPhone, open the site's address in Safari.
@@ -15,3 +15,5 @@ LAN race: both phones on the same Wi-Fi or one phone's Personal Hotspot (no inte
 Twistlock stand: boxes come off the ship with their cones in. Land them on the stand by the landside legs (under the crib on the back sill beam), keep them locked on and hold still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. Hit the Horn button as you leave the ship so they are out of their huts and ready when the box lands.
 
 Damaged boxes: knock a box on the way to the stand (or set it down hard) and the foreman inspects it on the stand, photographs it, fills out a damage report and tags it before the all clear: 10 to 15 s lost.
+
+The cab: drag the view to look around it. The lamps along the bottom of the front glass show landed (amber), locked (green) and unlocked (red), the screen on the front-right post shows load, hoist height, trolley position and wind, and the joysticks on the armrests move with yours.

@@ -1,7 +1,7 @@
 {
   "name": "sts-crane-simulator-dev",
   "private": true,
-  "description": "Build and test tools for the STS crane simulator. The game itself is dev/sts-trainer.html.",
+  "description": "Build and test tools for the STS crane simulator. The game itself is dev/sts-simulator.html.",
   "scripts": {
     "build": "python build.py",
     "harness": "python make_harness.py",
