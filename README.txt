@@ -19,3 +19,5 @@ Damaged boxes: knock a box on the way to the stand (or set it down hard) and the
 The cab: drag the view to look around it. The lamps along the bottom of the front glass show landed (amber), locked (green) and unlocked (red), the screen on the front-right post shows load, hoist height, trolley position and wind, and the joysticks on the armrests move with yours.
 
 Ropes and spreader: set a box down and keep lowering and the ropes go slack; hoist slowly to wind the slack in before it lifts, or the box snatches. Land half on a box and the spreader rolls toward the open side and slides off. Wind across the quay leans the load; the screen in the cab shows it.
+
+Unlashed boxes: on deck the boxes sit on loose cones. Trolley into a stack hard and the top boxes shift, or fall off the stack, over the side or onto the quay. Tier off (menu): every stack 8 high, discharged tier by tier from the river side back to the road.

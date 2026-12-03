@@ -106,6 +106,7 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seg button{min-height:52px;font-size:14px;line-height:1.15;padding:4px}
 .seg button.on{background:var(--yel);color:#111;border-color:var(--yel)}
+#modes{grid-template-columns:repeat(2,minmax(0,1fr))}
 #resume,#overGo,#mpNext{background:var(--yel);color:#111;border-color:var(--yel)}
 #overGo[hidden],#overGo2[hidden],#mpNext[hidden],#mpShare[hidden],#mpBtns[hidden],#mpOn[hidden],#mpQR[hidden],#mpCam[hidden],#mpDur[hidden],#mpAlt[hidden]{display:none}
 /* LAN race score: under the target box, clear of the trolley stick (landscape); under the menu (portrait) */
@@ -203,6 +204,7 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
     <h2>STS Crane Simulator</h2>
     <div class="seg" id="modes">
       <button data-mode="dis">Discharge<br>ship → lanes</button>
+      <button data-mode="tier">Tier off<br>8 high, river first</button>
       <button data-mode="load">Load<br>lanes → ship</button>
       <button data-mode="catch">Swing catch<br>swinging load</button>
     </div>
@@ -230,7 +232,9 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
         <li>To then stop without putting the swing back in, ease off in two steps half a period apart.</li>
         <li>Taller stack next to your target? Come in against its side slowly, then lower: the spreader or box slides down it and lands lined up and dead. Hitting faster than 30 m/min counts as a contact.</li>
         <li>Twistlocks only find the corner castings if you are within about 5 cm. Further off, they sit on top of the castings: lift a touch, line up and come down again.</li>
-        <li>Flippers are corner guides with flared ends. With them down, come down anywhere within about 15 cm and the flares slide down the box edge and gather the spreader onto it. Drop them where the next row is lower (or nothing is there), like when you work along a tier: next to a stack of the same height they have no room and land on top of it.</li>
+        <li>Flippers are corner guides with flared ends. With them down, come down anywhere within about 15 cm and the flares slide down the box edge and gather the spreader onto it. Drop them where the next row is lower (or nothing is there), like when you work along a tier: next to a stack of the same height they have no room. More than 15 cm out they land on the box top and fold back.</li>
+        <li>The boxes on deck are unlashed: with the lashings off and the twistlocks unlocked they sit on loose cones. Hit a stack hard and the top boxes shift on their cones, or go over the edge.</li>
+        <li>Tier off: every stack is 8 high. Take the top tier from the river side back toward the road, then the next tier down.</li>
       </ul>
     </section>
     <p class="info" id="info">ZPMC ZP16-2400 values: trolley 240 m/min, ~6 s to full speed; hoist 90/180 m/min.</p>
@@ -268,13 +272,15 @@ const YD={xb:[-72,-167.6],L:6*12.6,zb:Array.from({length:9},(_,j)=>-512+j*116),W
 const COLS=['#2f6fb5','#c8432f','#3c8a58','#8a9199','#d9822b','#6a58b0','#b9a23a','#1f8a8a','#e6e6e0'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let mode='dis';try{mode=localStorage.getItem('sts-mode')||'dis'}catch(e){}
-if(!['dis','load','catch'].includes(mode))mode='dis';
+if(!['dis','tier','load','catch'].includes(mode))mode='dis';
+/* tier: tiering off, a discharge where every stack is 8 high and you take the top tier from the river side back to the road, then the next tier */
+const isDis=()=>mode==='dis'||mode==='tier';
 const hot=window.claude?.hot;
 
 const S={X:18,V:0,L:24,hv:0,th:0,om:0,landed:false,xl:0,yl:0,laden:false,boxCol:COLS[0],rows:[],lanes:[],lane:null,nextLane:null,pend:null,scs:[],src:null,dst:null,
   phase:'pick',target:null,t:0,cyc:null,moves:[],drills:[],last:null,lastBump:-9,lastContact:-9,drill:null,
   fl:{W:false,L:false},restT:-9,sideT:-9,lastTouch:-9,lastRow:null,dmg:null,cones:[0,0,0,0],lp:null,unsafe:0,boxDmg:0,pickDmg:0,tagged:false,insp:false,reports:0,
-  slk:0,slkM:0,slkN:false,ps:0,perch:null,A:0,wind:5,weq:0}; /* slk rope slack (m), ps spreader list (rad, + = the +x side down), perch: resting tipped on an edge, A trolley acceleration */
+  slk:0,slkM:0,slkN:false,ps:0,perch:null,A:0,wind:5,weq:0,debris:[],fa:{W:0,L:0},fdef:{W:0,L:0},fgT:-9,gsT:-9}; /* fa: how far each flipper pair has swung down (0 up, 1 down), fdef: folded back by a box top (relief valve) */ /* slk rope slack (m), ps spreader list (rad, + = the +x side down), perch: resting tipped on an edge, A trolley acceleration */
 const newDmg=()=>({minor:0,heavy:0,leg:0,dir:1,top:null,shake:0,log:[]});S.dmg=newDmg();
 /* flippers: corner guides that flip down over each end of the spreader and wrap the box corner.
    Each has a straight inner face just outside the box side (FCL clearance) and a flared lower guide plate that opens
@@ -297,7 +303,10 @@ function buildObs(){
   const o=[{x0:-999,x1:999,top:-2,n:'the water'},{x0:-999,x1:3,top:0,n:'the quay'},{x0:4,x1:56,top:DECK,n:'the deck'},{x0:4,x1:5,top:DECK+1.6,n:'the hatch coaming'},{x0:55,x1:56,top:DECK+1.6,n:'the hatch coaming'},
     {x0:-0.9,x1:0.9,top:SILL,n:'the sill beam'},{x0:-31.4,x1:-29.6,top:SILLB,n:'the sill beam'},
     {x0:-31.3,x1:-29.7,top:CRIB,n:'the crib'},{x0:SX-1.3,x1:SX+1.3,top:STH,n:'the twistlock stand'}];
-  S.rows.forEach((r,i)=>{if(r.n)o.push({x0:r.x-HW,x1:r.x+HW,top:DECK+r.n*TIER,n:'the row '+(i+1)+' stack'})});
+  S.rows.forEach((r,i)=>{if(!r.n)return;const n='the row '+(i+1)+' stack',dx=rowDx(r);
+    if(!dx)o.push({x0:r.x-HW,x1:r.x+HW,top:DECK+r.n*TIER,n,ri:i});
+    else{if(r.sk>0)o.push({x0:r.x-HW,x1:r.x+HW,top:DECK+r.sk*TIER,n,ri:i});o.push({x0:r.x+dx-HW,x1:r.x+dx+HW,top:DECK+r.n*TIER,bot:r.sk?DECK+r.sk*TIER:undefined,n,ri:i})}});
+  S.debris.forEach(d=>{if(d.rest&&!d.wet)o.push({x0:d.ax0,x1:d.ax1,top:d.atop,n:'the fallen box'})});
   S.lanes.forEach((l,i)=>{if(l.box)o.push({x0:l.x-HW,x1:l.x+HW,top:TIER,n:'the box in lane '+(i+1)})});
   S.scs.forEach(c=>{if(c.block)o.push({x0:c.lane.x-2.25,x1:c.lane.x+2.25,top:9.7,n:'the straddle carrier'})});
   OBS=o;
@@ -305,24 +314,25 @@ function buildObs(){
 const rowName=x=>'row '+(ROWS.indexOf(x)+1)+' on deck',laneName=l=>'lane '+(S.lanes.indexOf(l)+1)+' out the back';
 function setTarget(){
   if(mode==='catch'){S.target=null;return}
-  const dis=mode==='dis';
-  if(S.phase==='pick')S.target=dis?{x:S.src.x,top:DECK+S.src.n*TIER,name:rowName(S.src.x)}:{x:S.lane.x,top:TIER,name:'box in '+laneName(S.lane)};
+  const dis=isDis();
+  if(S.phase==='pick')S.target=dis?{x:S.src.x+rowDx(S.src),top:DECK+S.src.n*TIER,name:rowName(S.src.x)}:{x:S.lane.x,top:TIER,name:'box in '+laneName(S.lane)};
   else if(S.phase==='stand')S.target={x:SX,top:STH,name:'the twistlock stand',tol:0.3};
-  else S.target=dis?{x:S.lane.x,top:0,name:laneName(S.lane),tol:0.3}:{x:S.dst.x,top:DECK+S.dst.n*TIER,name:rowName(S.dst.x)};
+  else S.target=dis?{x:S.lane.x,top:0,name:laneName(S.lane),tol:0.3}:{x:S.dst.x+rowDx(S.dst),top:DECK+S.dst.n*TIER,name:rowName(S.dst.x)};
   if(S.target.tol==null){S.target.tol=C.tol;S.target.snap=true}
 }
 /* bays come in tiers with the odd taller or shorter stack, so there are walls to butt against and tiers to work along */
 function fillRows(){
   const base=mode==='load'?1+Math.floor(RND()*2):3+Math.floor(RND()*3),pk=a=>a[Math.floor(RND()*a.length)];
-  S.rows=ROWS.map(x=>{const r=RND();return{x,n:Math.max(mode==='load'?0:1,Math.min(7,base+(r<0.2?1:r<0.35?-1:0))),c:Array.from({length:8},()=>pk(COLS))}});
+  S.rows=ROWS.map(x=>{const r=RND();return{x,n:mode==='tier'?8:Math.max(mode==='load'?0:1,Math.min(7,base+(r<0.2?1:r<0.35?-1:0))),c:Array.from({length:8},()=>pk(COLS))}});
 }
 /* discharge works along the top tier from the waterside; load fills the lowest tier from the landside; each next job is the row beside the last one when it can be */
 function chooseJob(){
-  const dis=mode==='dis';
+  const dis=isDis();
   let o=S.rows.filter(r=>dis?r.n>0:r.n<7);if(!o.length){fillRows();o=S.rows}
   const best=dis?Math.max(...o.map(r=>r.n)):Math.min(...o.map(r=>r.n));
   o=o.filter(r=>r.n===best);
-  const r=(S.lastRow!=null&&o.find(q=>Math.abs(q.x-S.lastRow)<3))||o.reduce((a,b)=>dis?(b.x>a.x?b:a):(b.x<a.x?b:a));
+  /* tiering off always starts the next box from the river side; otherwise the row beside the last one when it can */
+  const r=(mode!=='tier'&&S.lastRow!=null&&o.find(q=>Math.abs(q.x-S.lastRow)<3))||o.reduce((a,b)=>dis?(b.x>a.x?b:a):(b.x<a.x?b:a));
   if(dis)S.src=r;else S.dst=r;S.lastRow=r.x;
 }
 /* lanes and straddle carriers.
@@ -371,10 +381,10 @@ const goW=(P,v)=>({k:'go',x:CW.x,z:P.s*CW.z,v,ry:ryW(P.s)});
 const binQ=P=>[{k:'go',x:CBN.x,z:P.s*(CBN.z-0.75)},{k:'bin',t:0.8,ry:P.s>0?0:Math.PI}];
 function comeQ(P,react,fromHut){
   const q=fromHut?[{k:'wait',t:react},{k:'out'}]:[];
-  if(mode==='dis'?P.carry>0:P.carry<2)q.push(...binQ(P));
+  if(isDis()?P.carry>0:P.carry<2)q.push(...binQ(P));
   q.push(goW(P));return q;
 }
-const homeQ=P=>[...(P.carry>0&&mode==='dis'?binQ(P):[]),{k:'go',x:HUT.x,z:P.s*(HUT.z-1.8)},{k:'in'}];
+const homeQ=P=>[...(P.carry>0&&isDis()?binQ(P):[]),{k:'go',x:HUT.x,z:P.s*(HUT.z-1.8)},{k:'in'}];
 /* a damaged box: before his cones the foreman walks to the dent on the waterside face, has a good look, photographs it,
    shakes his head, fills out the damage report on his clipboard and slaps a DAMAGED tag on the box. About 10 s for a
    dent, 14 s for heavy damage, on top of the usual. */
@@ -388,7 +398,7 @@ function inspQ(P){
   q.extra=q.reduce((a,b)=>a+(b.t||0),0)+walk;return q;
 }
 function workQ(P){
-  const goal=mode==='dis'?0:1,q=[];
+  const goal=isDis()?0:1,q=[];
   if(P.i===1&&S.boxDmg&&!S.insp){const iq=inspQ(P);q.push(...iq);if(S.cyc)S.cyc.rep=iq.extra}
   [1,0].forEach(j=>{const c=P.i*2+j;if(S.cones[c]!==goal)q.push({k:'go',x:SX+(j?1:-1)*1.0,z:P.s*6.8},{k:'cone',c,t:2,ry:ryBox(P.s)})});
   q.push(goW(P),{k:'wave',t:1.2});return q;
@@ -409,13 +419,13 @@ function crewLand(hard){
   else{crewCall(true);note('The lashers weren\'t out. They saw the box land and are coming now. Siren as you leave the ship so they\'re ready when it lands.','bad',6500)}
 }
 function crewMsg(){
-  const goal=mode==='dis'?0:1,n=S.cones.filter(c=>c===goal).length;
+  const goal=isDis()?0:1,n=S.cones.filter(c=>c===goal).length;
   const F=CR.P[1].cur,fk=F&&F.k;
   if(CR.st==='work'&&S.boxDmg&&!S.insp)return fk==='write'?'Foreman writing the damage report':fk==='photo'?'Foreman photographing the damage':fk==='tag'?'Foreman tagging the box':'Foreman inspecting the damage';
   return CR.st==='work'?`Lashers on the cones · ${n}/4 · hold still`:CR.st==='clear'?'All clear':CR.st==='ready'?'Lashers going in · hold still':'Waiting for the lashers';
 }
 function crewStep(dt,p){
-  const dis=mode==='dis';
+  const dis=isDis();
   for(const P of CR.P){
     P.cur=P.q[0]||null;let a=P.q[0];P.mv=0;P.work=Math.max(0,P.work-dt*4);P.wave=Math.max(0,P.wave-dt*3);
     while(a){
@@ -459,15 +469,16 @@ function horn(){if(mode==='catch'||paused||S.dmg.top)return;SND.ev('siren');crew
 function newCyc(start){S.cyc={start,bumps:0,contacts:0,pick:null,place:null,samp:[],ns:0}}
 function newScene(){
   S.dmg=newDmg();$('over').hidden=true;
-  S.moves=[];S.drills=[];S.last=null;S.landed=false;S.hv=0;S.V=0;S.A=0;S.slk=S.slkM=0;S.slkN=false;S.ps=0;S.perch=null;look.y=0;look.p=0;
-  S.lastRow=null;S.fl.W=S.fl.L=false;syncFlipUI();
+  S.moves=[];S.drills=[];S.last=null;S.landed=false;S.hv=0;S.V=0;S.A=0;S.slk=S.slkM=0;S.slkN=false;S.ps=0;S.perch=null;
+  S.debris.forEach(d=>{if(d.o&&G)G.sc.remove(d.o)});S.debris=[];dbFl=null;look.y=0;look.p=0;
+  S.lastRow=null;S.fl.W=S.fl.L=false;S.fa={W:0,L:0};S.fdef={W:0,L:0};syncFlipUI();
   fillRows();clearSCs();S.lanes=LANES.map(x=>({x,box:null,sc:null}));S.pend=null;S.nextLane=null;S.lane=null;S.cones=[0,0,0,0];S.lp=null;S.unsafe=0;S.boxDmg=S.pickDmg=0;S.tagged=S.insp=false;S.reports=0;crewReset();
   if(mode==='load'){S.lane=pick(S.lanes);S.lane.box=pick(COLS)}
   if(mode==='catch')startCatch();
   else{
     S.laden=false;S.drill=null;S.phase='pick';chooseJob();setTarget();
-    S.X=mode==='dis'?S.target.x-6:S.target.x+8;S.L=Math.max(18,PV-C.lift);S.th=0;S.om=0;newCyc(null);
-    $('coach').textContent=mode==='dis'?'Land on the box marked in yellow and lock it. It comes off with its cones in, so land it on the twistlock stand by the landside legs and hold it there while the lashers pull them, then set it down in the marked lane out the back. Sound the siren on the way so the lashers are ready when it lands.':'Pick the box from the marked lane out the back, land it on the twistlock stand so the lashers can fit its cones, then land it on the yellow-marked spot on deck. Sound the siren on the way so the lashers are ready. Straddle carriers drop the next box in a lane while you are on the ship.';
+    S.X=isDis()?S.target.x-6:S.target.x+8;S.L=Math.max(18,PV-C.lift);S.th=0;S.om=0;newCyc(null);
+    $('coach').textContent=isDis()?(mode==='tier'?'Tiering off: every stack is 8 high, all 40s. Take the top tier from the river side back toward the road, one row at a time, then the next tier down. ':'')+'Land on the box marked in yellow and lock it. It comes off with its cones in, so land it on the twistlock stand by the landside legs and hold it there while the lashers pull them, then set it down in the marked lane out the back. Sound the siren on the way so the lashers are ready when it lands.':'Pick the box from the marked lane out the back, land it on the twistlock stand so the lashers can fit its cones, then land it on the yellow-marked spot on deck. Sound the siren on the way so the lashers are ready. Straddle carriers drop the next box in a lane while you are on the ship.';
   }
   $('lockBtn').hidden=$('flW').hidden=$('flL').hidden=$('hornBtn').hidden=mode==='catch';
   rebuild();
@@ -499,6 +510,8 @@ const SLK=3,PSLIP=0.3,RA=0.9;let WIND=1;
 const windAt=t=>3+4*(0.5+0.5*Math.sin(t*0.045)*Math.cos(t*0.017+1));
 function step(h,cT,cH){
   S.t+=h;
+  /* flippers swing at a steady hydraulic rate (0.8 s up or down); folded back by a box top, they spring down again once clear */
+  for(const k of 'WL'){S.fa[k]+=Math.max(-h/0.8,Math.min(h/0.8,(S.fl[k]?1:0)-S.fa[k]));S.fdef[k]*=Math.exp(-h/0.12)}
   /* trolley drive: speed follows the stick, ramping up at the acceleration rate and down at the (quicker) braking rate, the corners
      rounded off over 0.3 s (jerk limited) like a crane's drive, so a stick blip doesn't kick the load with a step in acceleration */
   const vT=C.tv/60,tg=cT*vT,aT=vT/(Math.abs(tg)<Math.abs(S.V)||tg*S.V<0?C.tdt:C.tt);
@@ -544,8 +557,8 @@ function setLoadVX(v,Ld){S.om=(v-S.V-Ld*Math.sin(S.th))/(S.L*Math.cos(S.th))}
 function setLoadX(x){S.th=Math.asin(Math.max(-0.95,Math.min(0.95,(x-S.X)/S.L)))}
 function parts(p){
   const r=[{x0:p.x-HW,x1:p.x+HW,dy:S.laden?-TIER:0,k:'b'}];
-  if(S.fl.W)r.push({x0:p.x+HW+FCL,x1:p.x+HW+FCL+FG+FT,dy:-FD,k:'W'});
-  if(S.fl.L)r.push({x0:p.x-HW-FCL-FG-FT,x1:p.x-HW-FCL,dy:-FD,k:'L'});
+  if(S.fl.W&&S.fa.W>0.95)r.push({x0:p.x+HW+FCL,x1:p.x+HW+FCL+FG+FT,dy:-FD,k:'W'});
+  if(S.fl.L&&S.fa.L>0.95)r.push({x0:p.x-HW-FCL-FG-FT,x1:p.x-HW-FCL,dy:-FD,k:'L'});
   return r;
 }
 const isTargetStack=o=>{const T=S.target;return T&&Math.abs(o.top-T.top)<0.06&&o.x0<=T.x-HW+0.05&&o.x1>=T.x+HW-0.05};
@@ -555,7 +568,8 @@ function hold(dx,o,Ld){ /* push the load sideways by dx so it sits against o, an
   const n=Math.sign(dx),v=loadVX(Ld),vn=v*n;
   if(vn<0){
     const imp=-vn;setLoadVX(v-(1+(imp>0.3?0.15:0))*vn*n,Ld);
-    if(S.t-S.sideT>0.3&&impact(o,imp,-n)){if(S.cyc)S.cyc.contacts++;S.lastContact=S.t}
+    /* damage first, then whether the loose boxes moved (its message is the one you see) */
+    if(S.t-S.sideT>0.3&&(impact(o,imp,-n)|(o.ri!=null&&knock(o.ri,imp,-n,p)))){if(S.cyc)S.cyc.contacts++;S.lastContact=S.t}
     else if(S.t-S.sideT>0.3){
       if(imp>0.5){if(S.t-S.lastContact>0.8){if(S.cyc)S.cyc.contacts++;S.lastContact=S.t;note('Contact: hit '+(o.n||'a stack')+' at '+Math.round(imp*60)+' m/min','bad')}}
       else if(imp>0.04&&S.t-S.lastTouch>2.5){S.lastTouch=S.t;note('Against '+(o.n||'the stack')+'. Lower to slide down it.')}
@@ -568,6 +582,55 @@ function hold(dx,o,Ld){ /* push the load sideways by dx so it sits against o, an
    full speed, or trolleyed into a stack). The sill beams tie the legs together: a hard hit there (over 20 kJ) damages the
    leg, the damage adds up, and once it is gone the crane goes over the way the hit was going (a hit from above: towards
    the boom, the heavy side). Returns true when it made a note, so the caller doesn't add another. */
+/* Unlashed boxes. On deck, with the lashings off and the twistlocks unlocked for discharge, a stack's boxes sit on loose cones.
+   A hard side hit moves the boxes from the struck tier up as one block: momentum shared with them (BOXM t a box), lifted over the
+   cones (~5 cm), then sliding on steel (friction 0.35). A little and they stay, shifted on their cones (r.sk: the lowest moved tier,
+   r.dx: how far); slid past KNOCK they go over the edge and fall (debris). A gentle butt doesn't move them. */
+const BOXM=20,KNOCK=0.75,DBW=2.44,DBH=2.59,DBI=BOXM*(DBW*DBW+DBH*DBH)/12,DBC=[[-1,-1],[1,-1],[1,1],[-1,1],[0,-1],[1,0],[0,1],[-1,0]].map(([a,b])=>[a*DBW/2,b*DBH/2]);
+let dbFl=null,dbAcc=0;
+function rowDx(r){return r.sk!=null&&r.sk<r.n?r.dx:0}
+function knock(ri,v,dir,p){
+  const r=S.rows[ri];if(!r||!r.n||mode==='catch'||S.dmg.top)return false;
+  const yh=Math.min(DECK+r.n*TIER,p.y+0.6);if(yh<=DECK+0.05)return false;
+  const k=Math.max(0,Math.min(r.n-1,Math.floor((yh-DECK-1e-3)/TIER))),m=S.laden?32:11,vs=m*v/(m+(r.n-k)*BOXM),lift=2*g*0.05;
+  if(vs*vs<=lift)return false;
+  const d=(vs*vs-lift)/(2*0.35*g);if(d<0.02)return false;
+  r.dx=rowDx(r)+dir*d;r.sk=r.sk!=null&&r.sk<r.n?Math.min(r.sk,k):k;
+  const nb=r.n-r.sk,what=nb>1?'the top '+nb+' boxes':'the top box';
+  if(Math.abs(r.dx)>KNOCK){
+    for(let i=r.sk;i<r.n;i++)spawnBox(r.x+r.dx,DECK+i*TIER+TIER/2,dir*Math.max(0.6,vs*0.8),0.3,-dir*(0.5+0.2*(i-r.sk)),r.c[i]);
+    S.dmg.heavy+=nb;r.n=r.sk;r.sk=null;r.dx=0;SND.ev('crunch',1);shake(0.5);
+    note('You knocked '+what+' off row '+(ri+1)+'. Unlashed, they sit on loose cones: never trolley into a stack.','bad',6500);
+  }else note(what[0].toUpperCase()+what.slice(1)+' on row '+(ri+1)+' slid '+Math.round(Math.abs(r.dx)*100)+' cm on '+(nb>1?'their':'its')+' cones: unlashed boxes sit loose.','bad',5000);
+  dbFl=null;buildObs();if(G)G.bay3d();if(S.src===r||S.dst===r)setTarget();
+  return true;
+}
+/* a box falling off: a rigid 2D body (BOXM t, DBW x DBH) */
+function spawnBox(x,y,vx,vy,w,col){if(S.debris.length>=14)return;S.debris.push({x,y,a:0,vx,vy,w,col,rest:false,wet:false,calm:0,t:0,hit:false,spl:false,o:null})}
+/* Knocked-off boxes tumble onto the deck, the stacks or the quay (the bay's shape, wkFloor, contacts at corners and edge middles,
+   pushed out along the surface), or go over the side and float: a loaded box is about a quarter the density of water. Once still
+   they stay put as obstacles; a floating one bobs for a while. Fixed 240 Hz steps, from frame() even while the crane comes down. */
+function debrisStep(h){
+  for(const d of S.debris){if(d.rest)continue;if(!dbFl)dbFl=wkFloor(S.rows);
+    let fx=0,fy=-BOXM*g,tq=0;const c=Math.cos(d.a),s=Math.sin(d.a);
+    for(const [lx,ly] of DBC){const rx=c*lx-s*ly,ry=s*lx+c*ly,X=d.x+rx,Y=d.y+ry,fl=dbFl(X);if(Y>=fl)continue;
+      const vx=d.vx-d.w*ry,vy=d.vy+d.w*rx,sl=(dbFl(X+0.25)-dbFl(X-0.25))*2,ln=Math.hypot(1,sl),nx=-sl/ln,ny=1/ln,dl=Math.min((fl-Y)*ny,0.5),vn=vx*nx+vy*ny,vt=vx*ny-vy*nx;
+      let N=1.5e4*dl-850*vn;if(N<0)N=0;const ft=-Math.max(-0.4*N,Math.min(0.4*N,400*vt)),Fx=N*nx+ft*ny,Fy=N*ny-ft*nx;fx+=Fx;fy+=Fy;tq+=rx*Fy-ry*Fx;
+      if(!d.hit&&vn<-2.5){d.hit=true;SND.ev(fl>DECK+0.5?'crunch':'thud',Math.min(1,0.3-vn/10));shake(0.25)}}
+    d.wet=wkWet(d.x);
+    if(d.wet){const sub=Math.max(0,Math.min(DBH,-2-(d.y-DBH/2)));if(sub>0){fy+=10.05*DBW*12.2*sub-40*d.vy;fx-=40*d.vx;tq-=300*d.w;
+      if(!d.spl){d.spl=true;SND.ev('splash',0.6);note('Box overboard: it fell over the side and is floating.','bad',5000)}}}
+    d.vx+=fx/BOXM*h;d.vy+=fy/BOXM*h;d.w+=tq/DBI*h;d.x+=d.vx*h;d.y+=d.vy*h;d.a+=d.w*h;d.t+=h;
+    if(Math.hypot(d.vx,d.vy)<0.05&&Math.abs(d.w)<0.05){d.calm+=h;if(d.calm>0.8&&!d.wet){d.rest=true;
+      let x0=1e9,x1=-1e9,t=-1e9;for(const [lx,ly] of DBC){const X=d.x+c*lx-s*ly,Y=d.y+s*lx+c*ly;x0=Math.min(x0,X);x1=Math.max(x1,X);t=Math.max(t,Y)}
+      d.ax0=x0;d.ax1=x1;d.atop=t;buildObs()}}else d.calm=0;
+    if(d.wet&&d.t>30)d.rest=true}}
+/* a crane coming down onto the stacks throws boxes off the rows it hits */
+function crashKnock(x,E){const i=S.rows.findIndex(r=>Math.abs(r.x-x)<1.3);if(i<0)return;let any=false;
+  for(const [j,cnt] of [[i,1+Math.floor(E/2500)],[i-1,E>2500?1:0],[i+1,E>2500?1:0]]){const r=S.rows[j];if(!r||!r.n||!cnt)continue;
+    for(let q=0;q<Math.min(cnt,3)&&r.n;q++){const t=r.n-1;spawnBox(r.x+rowDx(r),DECK+t*TIER+TIER/2,(Math.random()-0.5)*6,1+Math.random()*2.5,(Math.random()-0.5)*2,r.c[t]);r.n--;any=true}
+    if(r.sk!=null&&r.sk>=r.n){r.sk=null;r.dx=0}}
+  if(any){dbFl=null;buildObs();if(G)G.bay3d()}}
 function impact(o,v,dir){
   const D=S.dmg;if(v<0.3||!o||D.top||mode==='catch')return false;
   const m=S.laden?32:11,E=0.5*m*v*v,mm=Math.round(v*60);
@@ -757,7 +820,7 @@ function topple(dir,why){
 }
 function toppleStep(dt){
   const T=S.dmg.top,W=T.W;T.k+=dt;W.step(dt);
-  while(W.EV.length){const e=W.EV.shift();wreckSnd(e,0,false);if(G)G.scn.fxEv(e,0);if(e.k==='hit'&&T.crash==null&&e.e>1500)T.crash=T.k}
+  while(W.EV.length){const e=W.EV.shift();wreckSnd(e,0,false);if(G)G.scn.fxEv(e,0);if(e.k==='hit'&&T.crash==null&&e.e>1500)T.crash=T.k;if(e.k==='hit'&&e.on==='box'&&e.e>800)crashKnock(e.x,e.e)}
   if(!T.shown&&(W.done||T.crash!=null&&T.k-T.crash>6||T.k>20)){T.shown=true;crashCard()}
 }
 function crashCard(){
@@ -800,7 +863,13 @@ function contact(p0,Ld,h){
       if(ov<=1e-4||y0>=o.top-0.002||o.bot!=null&&p.y+2<o.bot)continue;
       if(r.k!=='b'){ /* box edge inside the flipper's flared guide: lowering slides the guide down the edge, gathering the spreader into line */
         const W=r.k==='W',inner=W?o.x0<r.x0:o.x1>r.x1,lead=W?o.x1-r.x0:r.x1-o.x0;
-        if(inner&&lead<=FG+0.002){const push=lead-FG*Math.max(0,1-(o.top-y0)/FH);if(push<=0.002)continue;hold(W?push:-push,o,Ld);return 'side'}
+        if(inner&&lead<=FG+0.002){const push=lead-FG*Math.max(0,1-(o.top-y0)/FH);if(push<=0.002)continue;
+          if(push>0.01&&S.t-S.gsT>0.22){S.gsT=S.t;SND.ev('rattle',0.9)} /* the guide plate scraping down the box edge */
+          hold(W?push:-push,o,Ld);return 'side'}
+        /* outside the guide and onto the box top: the flipper can't hold the spreader up (its relief valve lets it fold back) */
+        if(py0>=o.top-0.03||S.fdef[r.k]>0.05){S.fdef[r.k]=Math.min(1,Math.max(S.fdef[r.k],(o.top-y0)/FD+0.2));
+          if(S.t-S.fgT>2.5){S.fgT=S.t;SND.ev('bump',0.4);note('The '+(W?'WS':'LS')+' flippers came down on top of '+(isTargetStack(o)?'the target box':o.n||'a box')+' and folded back: you are more than 15 cm out. Lift a touch and line up.','bad',4500)}
+          continue}
       }
       if(py0>=o.top-0.03){ /* came down onto its top */
         if(r.k==='b'&&ov<=0.03)continue;
@@ -848,6 +917,7 @@ function touchdown(p,yHook,vx,vy){
   const rec={off:p.x-S.target.x,vx:Math.abs(vx),vy:Math.abs(vy),L:Math.hypot(p.x-S.X,PV-yHook),t:S.cyc&&S.cyc.start!=null?S.t-S.cyc.start:0};
   S.lp=S.phase;
   if(S.cyc){if(S.phase==='pick')S.cyc.pick=rec;else if(S.phase==='stand')S.cyc.stand=rec;else S.cyc.place=rec;S.cyc.samp.push({t:rec.t,ev:S.phase})}
+  if(S.fa.W>0.95&&S.fl.W||S.fa.L>0.95&&S.fl.L){SND.ev('cone');setTimeout(()=>SND.ev('cone'),70)} /* guide plates seating on the corners */
   if(S.phase==='stand')crewLand(rec.vy>0.7);
   else if(rec.vy>0.7)note('Hard landing: slow the hoist sooner','bad');
   else note('Landed, '+GL[grade(rec.vx)].toLowerCase()+'. Tap '+(S.phase==='pick'?'LOCK':'UNLOCK'));
@@ -858,14 +928,14 @@ function toggleLock(){
   if(S.phase==='stand'){note('Keep it locked on and hold still: the lashers work the cones with the box on the spreader. Wait for the all clear.');return}
   if(S.phase==='pick'&&!S.laden){
     S.laden=true;SND.ev('lock',true);
-    if(mode==='dis'){S.boxCol=S.src.c[S.src.n-1];S.src.n--;S.lane=freeLane()}
+    if(isDis()){S.boxCol=S.src.c[S.src.n-1];S.src.n--;if(S.src.sk>=S.src.n){S.src.sk=null;S.src.dx=0}S.lane=freeLane()}
     else{S.boxCol=S.lane.box||pick(COLS);S.lane.box=null;S.nextLane=freeLane(S.lane);dispatchSC(S.nextLane,'drop',pick(COLS))}
-    S.cones=mode==='dis'?[1,1,1,1]:[0,0,0,0];S.boxDmg=S.pickDmg;S.pickDmg=0;S.tagged=false;S.insp=false;
+    S.cones=isDis()?[1,1,1,1]:[0,0,0,0];S.boxDmg=S.pickDmg;S.pickDmg=0;S.tagged=false;S.insp=false;
     S.phase='stand';setTarget();rebuild();
-    note(mode==='dis'?'Locked. It still has its cones in: take it to the twistlock stand. Siren for the lashers on the way.':'Locked. Take it to the twistlock stand for its cones. Siren for the lashers on the way.');
+    note(isDis()?'Locked. It still has its cones in: take it to the twistlock stand. Siren for the lashers on the way.':'Locked. Take it to the twistlock stand for its cones. Siren for the lashers on the way.');
   }else if(S.phase==='place'&&S.laden){
     S.laden=false;SND.ev('lock',false);
-    if(mode==='dis'){S.lane.box=S.boxCol;S.pend=S.lane}else{S.dst.c[S.dst.n]=S.boxCol;S.dst.n++;S.lane=S.nextLane}
+    if(isDis()){S.lane.box=S.boxCol;S.pend=S.lane}else{S.dst.c[S.dst.n]=S.boxCol;S.dst.n++;S.lane=S.nextLane}
     finishCycle();
   }
 }
@@ -1314,7 +1384,7 @@ function init3d(){
   }
   function bay3d(){
     bay.children.forEach(c=>c.dispose&&c.dispose());bay.clear();
-    const by={};S.rows.forEach(r=>{for(let i=0;i<r.n;i++)(by[r.c[i]]=by[r.c[i]]||[]).push([r.x,DECK+i*TIER,0])});
+    const by={};S.rows.forEach(r=>{const dx=rowDx(r);for(let i=0;i<r.n;i++)(by[r.c[i]]=by[r.c[i]]||[]).push([r.x+(dx&&i>=r.sk?dx:0),DECK+i*TIER,0])});
     Object.entries(by).forEach(([c,l])=>inst(bay,BOXG,mat(c,true),l));
   }
   /* scenery: sky, sea, the rest of the terminal, the city around it. Built to stay cheap on a phone: the static parts are
@@ -1974,7 +2044,7 @@ function init3d(){
     return{M,update,cam:camSet};
   }
   const smk=smoke3d();
-  return{R,sc,cam,cabIn,ropes2,mm:new T3.Vector3(),mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,cones,dent,dentH,tag,crew3d,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,wreckPose,camM,
+  return{R,sc,cam,cabIn,ropes2,mm:new T3.Vector3(),boxMesh,mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,cones,dent,dentH,tag,crew3d,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,wreckPose,camM,
     v:new T3.Vector3(),up:new T3.Vector3(0,1,0),a:new T3.Vector3(),b:new T3.Vector3(),d:new T3.Vector3()};
 }
 function rebuild3d(){
@@ -2007,7 +2077,7 @@ function render3d(p,dt){
   G.trol.position.x=S.X;
   const kf=1-Math.exp(-10*dt);
   cabLive(p,dt,kf);
-  G.flips.forEach(f=>{const tg=S.fl[f.s>0?'W':'L']?0:f.stow;if(Math.abs(tg-f.a)>1e-3){f.a+=(tg-f.a)*kf;f.pv.rotation.x=f.a}});
+  G.flips.forEach(f=>{const k=f.s>0?'W':'L',fr=S.fa[k]*(1-0.8*S.fdef[k]),a=f.stow*(1-fr);if(Math.abs(a-f.a)>1e-4){f.a=a;f.pv.rotation.x=a}});
   G.spr.position.set(p.x,p.y,0);G.spr.rotation.z=-S.ps;G.load.visible=S.laden;if(S.laden)G.load.material=G.mat(S.boxCol,true);
   G.cones.forEach((c,i)=>{c.visible=S.laden&&!!S.cones[i]});G.dent.visible=S.laden&&S.boxDmg>0;G.dentH.visible=S.laden&&S.boxDmg>1;G.tag.visible=S.laden&&S.tagged;G.crew3d(S.t);
   const WR=S.dmg.top&&S.dmg.top.W,cm=G.wreckPose(WR);let wb=null;
@@ -2018,6 +2088,8 @@ function render3d(p,dt){
   G.ropes.forEach((m,i)=>{if(wb){const q=WR.wp(wb,S.X+RT[i][0],PV+2);G.a.set(q.x,q.y,RT[i][1])}else G.a.set(S.X+RT[i][0],PV+2,RT[i][1]);const ox=RB[i][0];G.b.set(p.x+ox*rc-2*rs,p.y+ox*rs+2*rc,RB[i][1]);
     if(sag){const D=G.a.distanceTo(G.b);G.mm.addVectors(G.a,G.b).multiplyScalar(0.5);G.mm.x+=Math.sign(RT[i][0])*Math.min(2.5,Math.sqrt(sag*(2*D+sag))/2);rope(m,G.a,G.mm);rope(G.ropes2[i],G.mm,G.b);G.ropes2[i].visible=true}
     else{rope(m,G.a,G.b);G.ropes2[i].visible=false}});
+  /* boxes knocked off the stacks */
+  for(const d of S.debris){if(!d.o){d.o=new THREE.Group();const m=G.boxMesh(d.col);m.position.y=-1.265;d.o.add(m);G.sc.add(d.o)}d.o.position.set(d.x,d.y,0);d.o.rotation.z=d.a}
   const T=S.target;G.tgt.visible=!!T;if(T)G.tgt.position.set(T.x,T.top+0.03,0);
   S.scs.forEach(c=>{if(!c.o){c.o=G.sc3d();G.scG.add(c.o.g)}c.o.g.position.set(c.lane.x,0,c.z);c.o.hs.position.y=c.hy+TIER;
     c.o.cb.visible=!!c.col;if(c.col)c.o.cb.material=G.mat(c.col,true)});
@@ -2387,6 +2459,7 @@ function frame(t){
   perf(dt*1000);
   if(S.cyc&&S.cyc.start==null&&(cT||cH))S.cyc.start=S.t;
   if(dn){acc=0;toppleStep(dt)}else{acc+=dt;while(acc>=STEP){step(STEP,cT,cH);acc-=STEP}}
+  if(S.debris.length){dbAcc+=dt;while(dbAcc>=STEP){debrisStep(STEP);dbAcc-=STEP}}
   S.dmg.shake*=Math.exp(-3.5*dt);
   const p=sp();
   /* discharge: once the box is down and you are heading back to the ship, a straddle carrier comes for it */
@@ -2405,7 +2478,7 @@ function frame(t){
 new ResizeObserver(resize3d).observe($('view'));
 $('gl').addEventListener('webglcontextlost',e=>{e.preventDefault();note('Graphics were reset by the phone. Reload the page.','bad',60000)});
 function boot(data){
-  if(data&&data.mode&&['dis','load','catch'].includes(data.mode))mode=data.mode;
+  if(data&&data.mode&&['dis','tier','load','catch'].includes(data.mode))mode=data.mode;
   G=init3d();
   if(G)G.smk.M.onEnd=endSmoke;else $('smokeBtn').hidden=true;
   resize3d();newScene();

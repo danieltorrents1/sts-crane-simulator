@@ -5,7 +5,7 @@ Live: https://danieltorrents1.github.io/sts-crane-simulator/ (GitHub Pages, root
 This brief loads every session and should be enough to start work without reading the 200 KB source. History: `CHANGELOG.md`.
 
 ## State (rewrite on every change)
-- Live: **sts-v35**: spreader rolls on half landings, slack rope, wind, rounded trolley drive, the owner's photo (low-poly) in the cab.
+- Live: **sts-v36**: unlashed deck boxes (shift or fall off on hard hits, scattered by collapses), tier-off mode, flippers that swing and fold back like real ones.
 - Open: the siren's character isn't confirmed (research found no spec for an Australian ZPMC crane). Built: electronic slow whoop 500-1200 Hz over 2.5 s, cut on release. Alternative: motor siren that winds up and winds down. Ask the owner which (does it cut off or wind down?).
 
 ## Owner's rules
@@ -48,7 +48,7 @@ This brief loads every session and should be enough to start work without readin
 
 ## Game flow
 - `S` holds all state: trolley `X V`, rope `L`, hoist speed `hv` (+ up), swing `th om`, `landed xl yl lp`, `laden boxCol`, `rows[{x,n,c}]`, `lanes[{x,box,sc}]`, `scs`, `src dst lane nextLane pend`, `phase` pick|stand|place, `target{x,top,name,tol,snap}`, `cyc` (this move), `moves drills last`, `fl{W,L}`, `dmg` (`newDmg()`: minor heavy leg dir top shake log), `cones[4]` (1 = in), `boxDmg pickDmg` 0/1/2, `tagged insp reports unsafe`.
-- `mode` dis|load|catch (saved in localStorage `sts-mode`). `newScene()` resets: `fillRows()` (uses `RND`), lanes, `chooseJob()` (discharge: top tier from the waterside; load: lowest tier from the landside; the row beside the last one when it can), `setTarget()`. After rows or lanes change: `rebuild()` = `buildObs()` + `rebuild3d()`.
+- `mode` dis|tier|load|catch (saved in localStorage `sts-mode`); `isDis()` is true for dis and tier (tier off: every stack 8 high, `chooseJob()` always takes the river-most top box, so tier by tier from the river side). `newScene()` resets: `fillRows()` (uses `RND`), lanes, `chooseJob()` (discharge: top tier from the waterside; load: lowest tier from the landside; the row beside the last one when it can), `setTarget()`. After rows or lanes change: `rebuild()` = `buildObs()` + `rebuild3d()`.
 - A move: land on the target, `touchdown()`, LOCK (`toggleLock()`), phase stand (discharged boxes carry cones), land on the stand, `crewLand()`, lashers do the cones, all clear, phase place, land, UNLOCK, `finishCycle()`: move record `{time bumps contacts pick place samp lw unsafe rep}`, toast, `coach(m)` (one tip, in priority: lifted on lashers, damage report, lasher wait, contacts, set-down swing, pick swing, hard set-down, bumps, clean).
 - Straddle carriers `dispatchSC(lane,'pick'|'drop')`, `updateSCs()`: discharging, one comes for the box once you are away (`S.pend`); loading, the next box is dropped when you lock.
 - Swing catch `startCatch()` (menu: "Swing catch / swinging load"): random swing, done when the swing stays under 0.15 m with the trolley stopped for 1 s.
@@ -57,6 +57,8 @@ This brief loads every session and should be enough to start work without readin
 - `step(h,cT,cH)`, fixed 240 Hz: trolley ramps (`tt` up, `tdt` braking), hoist ramps, `softCap()` when lowering out the back (X < -22), variable-length pendulum, then `collide()`.
 - `OBS` is a list of columns `{x0,x1,top,n,bot?}` from `buildObs()`: water, quay, deck, coamings, sill beams, crib, stand, deck stacks, lane boxes, carriers (`bot` = starts above the ground; none use it now). `n` is shown in messages, and `impact()` finds the sill beams and crib by name.
 - `contact()`, per body from `parts()` (spreader/box `b`, flippers `W`/`L`): on the target within `tol` = `touchdown()`; on top of anything else = bump or "twistlocks missed"; beside it = `hold()`, a one-way wall you slide down; over 0.5 m/s (30 m/min) counts as a contact. Flipper flares gather up to `FG`; `toggleFlip()` refuses when there's no room.
+- Flippers: `S.fl` is the command, `S.fa` how far each pair has swung (0.8 s, hydraulic); they guide only fully down. Outside the 155 mm gather, coming down on a box top folds them back (`S.fdef`, relief valve, Bromma) instead of holding the spreader up; they spring down once clear. Scrape (`rattle`) while gathering, clack (`cone`) when seated.
+- Unlashed deck boxes (`knock()`): a side hit moves the boxes from the struck tier up as one block (momentum shared, `BOXM` 20 t a box), over 5 cm cones, sliding on steel (0.35). Small slides shift them (`r.sk` lowest moved tier, `r.dx`; `rowDx()`; obstacles and targets follow), past `KNOCK` 0.75 m they fall: `spawnBox()` debris, 2D rigid boxes stepped by `debrisStep()` (240 Hz, from `frame()`), resting ones become obstacles, ones over the side float (`wkWet`). Collapses throw boxes (`crashKnock()` on wreck hits on boxes over 800).
 - Landing grade `grade(vx)`: under 0.12 dead, under 0.3 some swing, else swinging. Hard landing: vy over 0.7.
 - Trolley drive is jerk limited (`S.A`, corners rounded over 0.3 s): stopping still ~3 s. Wind (`windAt(t)`, 3-7 m/s across the quay, changes over minutes so it leans rather than pumps the swing) pushes the load landward: drag on 31.7 m2 for a box, 3 m2 for the spreader; `S.weq` is the lean and `amp()` measures swing about it. `WIND` = 0 only in tests (t19).
 - Slack rope (`S.slk`): an empty spreader landed on a box can't be lowered (ZPMC landed-pin interlock); a box set down pays out slack while you lower, up to `SLK` 3 m (slack-rope switch, message); hoisting winds it in before the lift; coming taut over 0.6 m/s with a box on is a snatch. Slack ropes bow out (`G.ropes2`); the CMS shows SLACK.
@@ -92,8 +94,8 @@ This brief loads every session and should be enough to start work without readin
 - `frame()`: input, `SND.update`, `NET.tick`, stop if `paused`, 240 Hz `step` (or `toppleStep`), carriers, crew, trace samples, drill, `render3d`, `hud`. `boot()` starts it. The `window.claude.hot` hooks come from the claude.ai artifact and do nothing elsewhere.
 
 ## Tests: they print, they don't fail. Read the output (`errors []` in every test).
-`t2.html` hooks: `__ev(code)` runs code in the game's scope; also `__S __pause __step __render` and more. Screenshots go to `dev/*.png` (git-ignored). Good output as of v35:
-- t19 swing/landing (runs with `WIND=0`): lands E1 E3 E4 (8, 15 cm) E4b (4 cm) E4c E7; doesn't land E2 (contact), E4 (20 cm), E4b (8 cm, "missed by 8 cm"), E5, E6 (flipper on top).
+`t2.html` hooks: `__ev(code)` runs code in the game's scope; also `__S __pause __step __render` and more. Screenshots go to `dev/*.png` (git-ignored). Good output as of v36:
+- t19 swing/landing (runs with `WIND=0`, flippers set fully down): lands E1 E3 E4 (8, 15 cm) E4b (4 cm) E4c E6 (flipper folds back, lands centred) E7; doesn't land E2 (contact), E4 (20 cm, flippers fold back), E4b (8 cm, "missed by 8 cm"), E5 (flippers fold back).
 - t20 layout, iPhone 16 Pro Max and 13 Mini, both ways: `overlaps:[]` and `raceHud:{hud:[],offscreen:[]}` (whole HUD with a race and a message).
 - t48 sill hits and topple: stack drop heavy 1; sill 1 leg ≈ 0.83, no topple; sill full (9 s window) topples; the angle grows and `over:true` by t14.
 - t56 stand cycles: all reach clear and land; no or late horn gives "weren't out" and a wait; lifting early gives STOP and unsafe 1; load ends with cones 1111.

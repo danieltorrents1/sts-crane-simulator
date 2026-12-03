@@ -11,7 +11,7 @@ const {chromium}=require('playwright');
     S.target={x,top:DECK+tgtN*TIER,name:'test',tol:0.05,snap:true};S.fl.W=false;S.fl.L=false;__rebuild();
     const y=S.target.top+bottomAbove+(laden?TIER:0);S.X=x+px;S.V=0;S.hv=0;S.th=0;S.om=0;S.L=TY-y;
     S.cyc={start:0,bumps:0,contacts:0,pick:null,place:null,samp:[],ns:0};S.sideT=S.restT=S.lastBump=S.lastContact=-9;
-    (flips||[]).forEach(f=>S.fl[f]=true);return x};
+    S.fa={W:0,L:0};S.fdef={W:0,L:0};(flips||[]).forEach(f=>{S.fl[f]=true;S.fa[f]=1});return x};
   const drive=(x,plan,secs)=>{let t=0,touched=null;for(let i=0;i<secs*240;i++){const [a,c]=plan(t);__step(H,a,c);t+=H;if(touched==null&&S.t-S.sideT<H*1.5)touched=t;if(S.landed)break}
     const rec=S.cyc.pick||S.cyc.place;return{landed:S.landed,offset_cm:rec?+(rec.off*100).toFixed(1):null,sidewaysAtLanding_mps:rec?+rec.vx.toFixed(3):null,contacts:S.cyc.contacts,bumps:S.cyc.bumps,firstTouch_s:touched&&+touched.toFixed(2),msg:document.getElementById('msg').textContent}};
   const out={};
