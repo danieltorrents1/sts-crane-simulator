@@ -200,12 +200,13 @@ const $=id=>document.getElementById(id);
    TY: trolley (ropes leave its sheaves at TY-0.5). The headblock sheaves sit 2 m above the spreader twistlocks and the ropes
    hang parallel, so the spreader moves like a pendulum of length L hung from PV = TY-0.5-2: 6.5 m of rope at full lift. */
 const g=9.81,TY=51,PV=TY-2.5,TIER=2.59,HW=1.22,DECK=7,CHAS=1.5,SILL=15;
-/* tt/tdt: seconds to full trolley speed and to stop from it. hl/he: lowering speed with a box/empty; hlu/heu: hoisting up (crane rated 90/180) */
-const C={tv:240,tt:4,tdt:3,hl:60,he:120,hlu:90,heu:180,htl:2.1,hte:3.8,tol:0.05,lift:42,damp:0.004,cd:2.5,ce:4.6,pitch:-1.2};
+/* tt/tdt: seconds to full trolley speed and to stop from it. hl/he: lowering speed with a box/empty; hlu/heu: hoisting up. Top speeds are a third above the crane's 90/180
+   rating; the stick's response curve is unchanged */
+const C={tv:240,tt:4,tdt:3,hl:80,he:160,hlu:120,heu:240,htl:2.1,hte:3.8,tol:0.05,lift:42,damp:0.004,cd:2.5,ce:4.6,pitch:-1.2};
 /* rows on deck: 8 ft boxes (2.44 m) with a 4 cm gap, so butting against the next stack leaves you inside the twistlock tolerance */
 const ROWS=Array.from({length:19},(_,i)=>7.7+i*2.48);
 /* straddle-carrier lanes out the back (backreach), landside of the landside sill beam; lane 1 is nearest the legs */
-const LANES=[-34.0,-37.8,-41.6],LW=3.8;
+const LANES=[-36.5,-40.3,-44.1],LW=3.8;
 const COLS=['#2f6fb5','#c8432f','#3c8a58','#8a9199','#d9822b','#6a58b0','#b9a23a','#1f8a8a','#e6e6e0'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let mode='dis';try{mode=localStorage.getItem('sts-mode')||'dis'}catch(e){}
@@ -328,7 +329,7 @@ function step(h,cT,cH){
   const vUp=(S.laden?C.hlu:C.heu)/60,vDn=(S.laden?C.hl:C.he)/60,aH=vUp/(S.laden?C.htl:C.hte);
   const a=Math.max(-aT,Math.min(aT,(tg-S.V)/h));
   S.V+=a*h;S.X+=S.V*h;
-  if(S.X<-43.5&&S.V<0){S.X=-43.5;S.V=0}
+  if(S.X<-46&&S.V<0){S.X=-46;S.V=0}
   if(S.X>61&&S.V>0){S.X=61;S.V=0}
   let goal=cH*(cH>0?vUp:vDn);if(S.landed&&goal<0)goal=0;
   S.hv+=Math.max(-aH*h,Math.min(aH*h,goal-S.hv));
@@ -389,7 +390,7 @@ function contact(p0,Ld,h){
         S.L=(PV-(o.top-r.dy))/Math.cos(S.th);S.hv=Math.max(S.hv,0);
         setLoadVX(loadVX(Ld)*Math.exp(-6*h),Ld);
         if(S.t-S.restT>0.3&&S.t-S.lastBump>0.8){
-          if(S.cyc)S.cyc.bumps++;S.lastBump=S.t;
+          if(S.cyc)S.cyc.bumps++;S.lastBump=S.t;SND.ev('bump',Math.min(1.2,0.3+0.6*Math.abs(p.y-p0.y)/h));
           const what=isTargetStack(o)?'the target box':o.n||'a box';
           /* spreader mostly over the target but off by more than the twistlocks take: say so, even if it also caught the next stack */
           const miss=r.k==='b'&&(isTargetStack(o)||OBS.some(q=>isTargetStack(q)&&Math.abs(q.top-o.top)<0.06&&Math.min(r.x1,q.x1)-Math.max(r.x0,q.x0)>HW));
@@ -410,11 +411,12 @@ function toggleFlip(k){
   const on=!S.fl[k];
   if(on){const p=sp(),x0=k==='W'?p.x+HW+FCL:p.x-HW-FCL-FG-FT,x1=x0+FG+FT,y0=p.y-FD;
     if(OBS.some(o=>Math.min(x1,o.x1)-Math.max(x0,o.x0)>0.002&&y0<o.top-0.002)){note('No room to drop that flipper here. Lift clear first.','bad');return}}
-  S.fl[k]=on;syncFlipUI();
+  S.fl[k]=on;syncFlipUI();SND.ev('flip');
 }
 const GL=['Dead','Some swing','Swinging'];
 const grade=v=>v<0.12?0:v<0.3?1:2;
 function touchdown(p,yHook,vx,vy){
+  SND.ev('land',Math.min(1.4,0.35+Math.abs(vy)*0.9));
   S.landed=true;S.xl=S.target&&S.target.snap?S.target.x:p.x;S.yl=yHook;S.hv=0;S.om=0;
   const rec={off:p.x-S.target.x,vx:Math.abs(vx),vy:Math.abs(vy),L:Math.hypot(p.x-S.X,PV-yHook),t:S.cyc&&S.cyc.start!=null?S.t-S.cyc.start:0};
   if(S.cyc){if(S.phase==='pick')S.cyc.pick=rec;else S.cyc.place=rec;S.cyc.samp.push({t:rec.t,ev:S.phase})}
@@ -425,12 +427,12 @@ function toggleLock(){
   if(mode==='catch'||paused)return;
   if(!S.landed){note('Land on the target first');return}
   if(S.phase==='pick'&&!S.laden){
-    S.laden=true;
+    S.laden=true;SND.ev('lock',true);
     if(mode==='dis'){S.boxCol=S.src.c[S.src.n-1];S.src.n--;S.lane=freeLane()}
     else{S.boxCol=S.lane.box||pick(COLS);S.lane.box=null;S.nextLane=freeLane(S.lane);dispatchSC(S.nextLane,'drop',pick(COLS))}
     S.phase='place';setTarget();rebuild();note('Locked. Hoist and clear the stacks.');
   }else if(S.phase==='place'&&S.laden){
-    S.laden=false;
+    S.laden=false;SND.ev('lock',false);
     if(mode==='dis'){S.lane.box=S.boxCol;S.pend=S.lane}else{S.dst.c[S.dst.n]=S.boxCol;S.dst.n++;S.lane=S.nextLane}
     finishCycle();
   }
@@ -583,7 +585,7 @@ function init3d(){
   {const cv=document.createElement('canvas');cv.width=64;cv.height=40;const c2=cv.getContext('2d');c2.fillStyle='#c9cfd1';c2.fillRect(0,0,64,40);
     c2.fillStyle='#3d4448';for(let x=6;x<60;x+=5)c2.fillRect(x,5,2.4,30);c2.strokeStyle='#8a9296';c2.lineWidth=3;c2.strokeRect(1.5,1.5,61,37);
     const gm=new T3.MeshLambertMaterial({map:new T3.CanvasTexture(cv)});
-    [[-35.9,4],[-35.9,-17],[-39.7,13],[-39.7,-24],[-37.8,-31],[-33.2,22],[-24,-6],[-12,9]].forEach(([x,z])=>{const g0=new T3.Mesh(geo(0.75,0.02,1.15),gm);g0.position.set(x,0.025,z);g0.receiveShadow=true;ST.add(g0)})}
+    [[-38.4,4],[-38.4,-17],[-42.2,13],[-42.2,-24],[-40.3,-31],[-34.1,22],[-24,-6],[-12,9]].forEach(([x,z])=>{const g0=new T3.Mesh(geo(0.75,0.02,1.15),gm);g0.position.set(x,0.025,z);g0.receiveShadow=true;ST.add(g0)})}
   LANES.forEach((x,i)=>{const cv=document.createElement('canvas');cv.width=128;cv.height=128;const c2=cv.getContext('2d');
     c2.fillStyle='#e8bf1e';c2.font='bold 96px sans-serif';c2.textAlign='center';c2.textBaseline='middle';c2.fillText(String(i+1),64,70);
     const m=new T3.Mesh(new T3.PlaneGeometry(1.9,1.9),new T3.MeshBasicMaterial({map:new T3.CanvasTexture(cv),transparent:true,depthWrite:false,opacity:.85}));
@@ -1250,10 +1252,100 @@ function perf(ms){
   PF.hz=Math.max(PF.hz,1000/p10);PF.fps=1000/med;
   if((med>p10*1.4||PF.fps<45)&&PF.dpr>1&&G){PF.dpr=Math.max(1,+(PF.dpr-0.25).toFixed(2));PF.buf=[];resize3d()}
 }
+/* sound: all synthesised, no audio files. Phones only allow sound after a touch, so it starts on the first one, and it
+   follows the phone's Silent mode. Trolley: drive whine that climbs with speed and works harder while accelerating or
+   braking, wheel rumble and the da-dum of the rail joints. Hoist: deeper motor whine and the whirr of rope over the
+   sheaves (rougher lowering). Brakes clunk off and on; the spreader thuds down, twistlocks clack, boxes clang. */
+const SND=(()=>{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  let ax=null,out,NB,tr,ho,wind,tq=0,lastV=0,lastV0=0,lastX=null,acc=0,trB=true,hoB=true,tS=0,hS=0,crk=0,lastEx=null;
+  const P=new Map();
+  /* glide a parameter toward v, touching it only when the value really moves (keeps each automation list short) */
+  const set=(p,v,tc=0.05)=>{const o=P.get(p);if(o!=null&&Math.abs(v-o)<=Math.abs(o)*0.012+1e-4)return;P.set(p,v);p.setTargetAtTime(v,ax.currentTime,tc)};
+  const G0=(v=0)=>{const g=ax.createGain();g.gain.value=v;return g};
+  const F=(type,f,Q=0.7)=>{const b=ax.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=Q;return b};
+  const O=(type,f)=>{const o=ax.createOscillator();o.type=type;o.frequency.value=f;o.start();return o};
+  const N=()=>{const s=ax.createBufferSource();s.buffer=NB;s.loop=true;s.start(0,Math.random()*1.9);return s};
+  const W=(...n)=>{for(let i=1;i<n.length;i++)n[i-1].connect(n[i]);return n[n.length-1]};
+  /* a drive: sawtooth plus a triangle an octave up through a lowpass (the motor), and a band of noise (gears, wheels, rope) */
+  function drive(f,wr){const m={o1:O('sawtooth',f),o2:O('triangle',f*2),lp:F('lowpass',600),g:G0(),bp:F('bandpass',400,1.1),ng:G0()},am=G0(1);
+    m.o1.connect(m.lp);W(m.o2,G0(0.6),m.lp);W(m.lp,am,m.g,out);W(N(),m.bp,m.ng,out);
+    W(O('sine',wr),G0(0.13),am.gain);W(O('sine',wr*0.37),G0(0.6),m.o1.frequency);return m}
+  function init(){
+    if(ax||!AC)return;
+    try{ax=new AC({latencyHint:'interactive'})}catch(e){try{ax=new AC()}catch(_){return}}
+    try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
+    const cp=ax.createDynamicsCompressor();cp.threshold.value=-16;cp.knee.value=12;cp.ratio.value=4;
+    out=G0(0);W(out,cp,ax.destination);
+    const n=ax.sampleRate*2|0;NB=ax.createBuffer(1,n,ax.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+    tr=drive(40,7.3);tr.wh=G0();W(O('sine',2140),tr.wh,out);
+    ho=drive(32,5.1);
+    wind={bp:F('bandpass',520,0.6),g:G0()};W(N(),F('lowpass',1400),wind.bp,wind.g,out);
+  }
+  /* one-shot: a tone (optionally gliding) and/or a burst of filtered noise, each with a fast attack and an exponential decay */
+  function hit(dl,{f=0,f1=0,ty='sine',v=0,d=0.2,nf=800,nq=1,nv=0,nd=0.08}){
+    const t=ax.currentTime+dl;
+    if(v){const o=ax.createOscillator(),g=ax.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+d);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+0.004);g.gain.exponentialRampToValueAtTime(1e-4,t+d);W(o,g,out);o.start(t);o.stop(t+d+0.02)}
+    if(nv){const s=ax.createBufferSource(),g=ax.createGain();s.buffer=NB;s.loop=true;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(nv,t+0.003);g.gain.exponentialRampToValueAtTime(1e-4,t+nd);
+      W(s,F('bandpass',nf,nq),g,out);s.start(t,Math.random()*1.5);s.stop(t+nd+0.02)}
+  }
+  const SFX={
+    joint:k=>{hit(0,{f:95,f1:60,v:0.1*k,d:0.12,nf:520,nq:1,nv:0.34*k,nd:0.08});hit(0.004,{f:640,v:0.03*k,d:0.06,nf:2300,nq:2,nv:0.06*k,nd:0.025})},
+    brakeOff:()=>hit(0,{nf:1800,nq:2.5,nv:0.07,nd:0.04}),
+    brakeOn:()=>hit(0,{f:120,f1:70,v:0.07,d:0.12,nf:800,nq:1.4,nv:0.13,nd:0.07}),
+    land:k=>{hit(0,{f:90,f1:45,v:0.3*k,d:0.3,nf:380,nq:0.9,nv:0.5*k,nd:0.2});[[430,0.07],[1010,0.04]].forEach(([f,a])=>hit(0.006,{f,v:a*k,d:0.14}));hit(0.012,{nf:2600,nq:3,nv:0.08*k,nd:0.05})},
+    lock:on=>{hit(0,{f:on?150:210,f1:on?210:150,ty:'triangle',v:0.05,d:0.28});[0.3,0.36].forEach(t=>hit(t,{nf:1900,nq:2.2,nv:0.18,nd:0.05}));hit(0.3,{f:160,f1:90,v:0.12,d:0.1})},
+    flip:()=>{hit(0,{f:240,f1:330,ty:'triangle',v:0.045,d:0.7,nf:1500,nq:0.8,nv:0.03,nd:0.7});hit(0.7,{f:110,f1:60,v:0.14,d:0.16,nf:700,nq:1.2,nv:0.26,nd:0.09});hit(0.705,{f:520,v:0.05,d:0.1})},
+    bump:k=>{[[300,1],[731,0.55],[1287,0.35],[2093,0.2]].forEach(([f,a])=>hit(0,{f:f*(0.97+Math.random()*0.06),v:0.22*k*a,d:0.35+0.45*a}));hit(0,{f:85,f1:50,v:0.3*k,d:0.2,nf:1300,nq:0.8,nv:0.25*k,nd:0.06})},
+    crackle:()=>hit(0,{nf:2500+Math.random()*3500,nq:4,nv:0.04+Math.random()*0.07,nd:0.012}),
+    breath:(k,L)=>{const t=ax.currentTime,s=ax.createBufferSource(),g=ax.createGain();s.buffer=NB;s.loop=true;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.07*k,t+0.15);g.gain.exponentialRampToValueAtTime(1e-4,t+L);
+      W(s,F('highpass',300),F('bandpass',900,0.5),g,out);s.start(t,Math.random()*0.5);s.stop(t+L+0.05)}
+  };
+  function update(dt,cT,live){
+    if(!ax||ax.state!=='running')return;
+    acc+=dt;if(acc<0.033)return;const h=acc;acc=0;
+    set(out.gain,live?0.85:0,0.08);
+    if(!live)return;
+    /* trolley */
+    const vT=C.tv/60,s=Math.min(1,Math.abs(S.V)/vT);
+    tq+=(Math.min(1,Math.abs(S.V-lastV)/h/(vT/C.tt))-tq)*Math.min(1,h*8);lastV=S.V;
+    const fT=38+430*s,on=s>0.003||tq>0.04;
+    set(tr.o1.frequency,fT);set(tr.o2.frequency,fT*2.01);set(tr.lp.frequency,350+1600*s+500*tq);
+    set(tr.g.gain,on?0.03+0.1*Math.sqrt(s)+0.07*tq:0,0.08);
+    set(tr.bp.frequency,260+520*s);set(tr.ng.gain,0.2*s,0.1);
+    set(tr.wh.gain,on?0.004+0.007*tq:0,0.1);
+    if(lastX!=null&&s>0.03)for(const w of[-2.4,2.4])if(Math.floor((lastX+w)/12)!==Math.floor((S.X+w)/12))SFX.joint(0.35+0.65*s);
+    if(Math.abs(lastV0)>0.8&&S.V===0&&(S.X<=-46||S.X>=61))SFX.bump(Math.min(1.2,Math.abs(lastV0)/3));
+    lastX=S.X;lastV0=S.V;
+    if(trB&&Math.abs(S.V)>0.004){trB=false;tS=0;SFX.brakeOff()}
+    else if(!trB&&Math.abs(S.V)<0.003&&!cT){tS+=h;if(tS>0.3){trB=true;SFX.brakeOn()}}else tS=0;
+    /* hoist: pitch follows rope speed against the empty-hook top speed, so a box comes up deeper, and louder */
+    const sh=Math.min(1,Math.abs(S.hv)/(C.heu/60)),dn=S.hv<0,fH=30+330*sh;
+    set(ho.o1.frequency,fH);set(ho.o2.frequency,fH*(dn?1.5:2.01));set(ho.lp.frequency,320+1500*sh);
+    set(ho.g.gain,sh>0.003?(0.035+0.1*Math.sqrt(sh))*(S.laden?1.25:1):0,0.08);
+    set(ho.bp.frequency,(dn?750:600)+1900*sh);set(ho.ng.gain,(dn?0.2:0.15)*sh,0.1);
+    if(hoB&&Math.abs(S.hv)>0.004){hoB=false;hS=0;SFX.brakeOff()}
+    else if(!hoB&&Math.abs(S.hv)<0.003){hS+=h;if(hS>0.3){hoB=true;SFX.brakeOn()}}else hS=0;
+    /* wind: a touch of it in the cab, more out on the walkway, in slow gusts */
+    const gu=0.55+0.45*Math.sin(S.t*0.37)*Math.sin(S.t*0.13+1.3);
+    set(wind.g.gain,(brk?0.11:0.018)*gu,0.4);set(wind.bp.frequency,420+260*gu,0.4);
+    /* smoke break: the tobacco crackles while you draw on it, then you breathe out */
+    if(brk&&G){const M=G.smk.M,H=M.hp;
+      if(H&&M.tl>H.s+H.lw+0.25&&(H.e==null||M.tl<H.e)){crk-=h;while(crk<=0){crk+=-Math.log(1-Math.random())/16;SFX.crackle()}}
+      const E=M.ex;if(E&&E!==lastEx&&M.tl>=E.t){lastEx=E;SFX.breath(E.k,E.L)}}
+  }
+  function unlock(){init();if(ax&&ax.state!=='running'&&!document.hidden)ax.resume().catch(()=>{})}
+  ['pointerdown','pointerup','touchend','keydown','click'].forEach(t=>addEventListener(t,unlock,{capture:true,passive:true}));
+  document.addEventListener('visibilitychange',()=>{if(!ax)return;(document.hidden?ax.suspend():ax.resume()).catch(()=>{})});
+  return{update,ev:(k,...a)=>{if(ax&&ax.state==='running'&&!paused)SFX[k](...a)},get ctx(){return ax}};
+})();
 function frame(t){
   requestAnimationFrame(frame);
   let dt=(t-last)/1000;last=t;if(dt<=0)return;if(dt>0.25)dt=0.25;
   const [cT0,cH0]=readInput(),cT=brk?0:cT0,cH=brk?0:cH0;
+  SND.update(dt,cT,!paused);
   if(paused)return;
   perf(dt*1000);
   if(S.cyc&&S.cyc.start==null&&(cT||cH))S.cyc.start=S.t;

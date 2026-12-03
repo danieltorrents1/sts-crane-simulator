@@ -7,3 +7,5 @@ STS Swing Trainer - phone app version
 
 After the first launch it also works with no signal. When you upload a new version, open the app once with signal and it updates itself.
 index.html alone also works if your host takes a single file, but without the icon and without offline play.
+
+Sound starts with your first touch. If you hear nothing, the iPhone is in Silent mode: turn Silent off (Action button or Control Centre) and use the volume buttons.
