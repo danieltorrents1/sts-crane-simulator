@@ -3,7 +3,8 @@ const {chromium}=require('playwright');
  const p=await b.newPage({viewport:{width:700,height:400}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto('file://'+process.cwd()+'/t2.html');await p.waitForTimeout(1200);
  const res=await p.evaluate(()=>{
-  __pause(true);const S=__S,H=1/240,TY=__PV,TIER=2.59,DECK=7,HW=1.22,k=10;
+  __pause(true);__ev('WIND=0'); /* the landing geometry, without the wind */
+  const S=__S,H=1/240,TY=__PV,TIER=2.59,DECK=7,HW=1.22,k=10;
   const scene=(heights,laden,tgtN,px,bottomAbove,flips)=>{
     S.rows.forEach((r,i)=>r.n=3);Object.entries(heights).forEach(([i,n])=>S.rows[+i].n=n);
     const x=S.rows[k].x;S.laden=laden;S.landed=false;S.phase=laden?'place':'pick';S.src=S.rows[k];

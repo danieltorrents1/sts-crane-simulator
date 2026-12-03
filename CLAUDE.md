@@ -5,7 +5,7 @@ Live: https://danieltorrents1.github.io/sts-crane-simulator/ (GitHub Pages, root
 This brief loads every session and should be enough to start work without reading the 200 KB source. History: `CHANGELOG.md`.
 
 ## State (rewrite on every change)
-- Live: **sts-v34**: tidy HUD on every iPhone (race chip fixed), crane siren instead of the horn, collapses where the boom breaks.
+- Live: **sts-v35**: spreader rolls on half landings, slack rope, wind, rounded trolley drive, the owner's photo (low-poly) in the cab.
 - Open: the siren's character isn't confirmed (research found no spec for an Australian ZPMC crane). Built: electronic slow whoop 500-1200 Hz over 2.5 s, cut on release. Alternative: motor siren that winds up and winds down. Ask the owner which (does it cut off or wind down?).
 
 ## Owner's rules
@@ -13,6 +13,7 @@ This brief loads every session and should be enough to start work without readin
 - No settings screens or options.
 - Hoist stick: pull back = hoist (up), push = lower. Trolley stick: push = out (towards the ship). Trolley stops in ~3 s (`C.tdt`).
 - Hoist on the LEFT, long travel (trolley) on the RIGHT, as at the owner's port. Never swap them (ISO 7752-5 puts hoist right; owner said no, 2026-12-03).
+- Personal photos: never put the original in the repo. Stylise it outside the project (low-poly), paint out names, logos, badges and numbers, embed only the derived art with no metadata (`CAB_PHOTO`).
 - The HUD must be neat and professional: nothing overlaps on any iPhone, either orientation (t20 checks the smallest and largest phones).
 - Publish every update: build, test, push to `main`, confirm it's live.
 - It's a simulator, never a trainer: no "trainer", "training", "practise" or "drill" in names or player-facing text (renamed in v33).
@@ -57,6 +58,10 @@ This brief loads every session and should be enough to start work without readin
 - `OBS` is a list of columns `{x0,x1,top,n,bot?}` from `buildObs()`: water, quay, deck, coamings, sill beams, crib, stand, deck stacks, lane boxes, carriers (`bot` = starts above the ground; none use it now). `n` is shown in messages, and `impact()` finds the sill beams and crib by name.
 - `contact()`, per body from `parts()` (spreader/box `b`, flippers `W`/`L`): on the target within `tol` = `touchdown()`; on top of anything else = bump or "twistlocks missed"; beside it = `hold()`, a one-way wall you slide down; over 0.5 m/s (30 m/min) counts as a contact. Flipper flares gather up to `FG`; `toggleFlip()` refuses when there's no room.
 - Landing grade `grade(vx)`: under 0.12 dead, under 0.3 some swing, else swinging. Hard landing: vy over 0.7.
+- Trolley drive is jerk limited (`S.A`, corners rounded over 0.3 s): stopping still ~3 s. Wind (`windAt(t)`, 3-7 m/s across the quay, changes over minutes so it leans rather than pumps the swing) pushes the load landward: drag on 31.7 m2 for a box, 3 m2 for the spreader; `S.weq` is the lean and `amp()` measures swing about it. `WIND` = 0 only in tests (t19).
+- Slack rope (`S.slk`): an empty spreader landed on a box can't be lowered (ZPMC landed-pin interlock); a box set down pays out slack while you lower, up to `SLK` 3 m (slack-rope switch, message); hoisting winds it in before the lift; coming taut over 0.6 m/s with a box on is a snatch. Slack ropes bow out (`G.ropes2`); the CMS shows SLACK.
+- Half landings (`S.perch`, `perchStep()`): a body that comes down with its centre past the edge of what it hits (`support()`) tips about that edge as rope pays out (open side on its taut ropes, `RA` 0.9 m), stops on anything under the open side, slides off past `PSLIP` 0.3 rad, is dragged off if the trolley moves away; hoisting levels it first. `S.ps` is the list angle the spreader is drawn with.
+- Fidelity (reviewed v35): pendulum on a moving trolley with variable length, Coriolis term and drive acceleration (the standard STS sway model); period from the sheaves; light damping. Not modelled: rope stretch (~4 cm, too small to feel), skew/trim, the headblock as a second pendulum, ship motion.
 
 ## Damage and collapse
 - `impact(o,v,dir)`: E = ½mv² in kJ (11 t empty, 32 t with a box). Sill/crib: under 5 nothing, under 20 a dent, else heavy and `dmg.leg += E/80`; leg ≥ 1 calls `topple()`. Anything else: under 6 nothing, under 25 a dent, else heavy. `boxHit()` marks the box on the spreader (`boxDmg`) or the one being picked (`pickDmg`).
@@ -87,10 +92,10 @@ This brief loads every session and should be enough to start work without readin
 - `frame()`: input, `SND.update`, `NET.tick`, stop if `paused`, 240 Hz `step` (or `toppleStep`), carriers, crew, trace samples, drill, `render3d`, `hud`. `boot()` starts it. The `window.claude.hot` hooks come from the claude.ai artifact and do nothing elsewhere.
 
 ## Tests: they print, they don't fail. Read the output (`errors []` in every test).
-`t2.html` hooks: `__ev(code)` runs code in the game's scope; also `__S __pause __step __render` and more. Screenshots go to `dev/*.png` (git-ignored). Good output as of v34:
-- t19 swing/landing: lands E1 E3 E4 (8, 15 cm) E4b (4 cm) E4c E7; doesn't land E2 (contact), E4 (20 cm), E4b (8 cm, "missed by 8 cm"), E5, E6 (flipper on top).
+`t2.html` hooks: `__ev(code)` runs code in the game's scope; also `__S __pause __step __render` and more. Screenshots go to `dev/*.png` (git-ignored). Good output as of v35:
+- t19 swing/landing (runs with `WIND=0`): lands E1 E3 E4 (8, 15 cm) E4b (4 cm) E4c E7; doesn't land E2 (contact), E4 (20 cm), E4b (8 cm, "missed by 8 cm"), E5, E6 (flipper on top).
 - t20 layout, iPhone 16 Pro Max and 13 Mini, both ways: `overlaps:[]` and `raceHud:{hud:[],offscreen:[]}` (whole HUD with a race and a message).
-- t48 sill hits and topple: stack drop heavy 1; sill 1 leg ≈ 0.73, no topple; sill full topples; the angle grows and `over:true` by t14.
+- t48 sill hits and topple: stack drop heavy 1; sill 1 leg ≈ 0.83, no topple; sill full (9 s window) topples; the angle grows and `over:true` by t14.
 - t56 stand cycles: all reach clear and land; no or late horn gives "weren't out" and a wait; lifting early gives STOP and unsafe 1; load ends with cones 1111.
 - t58 sticks: every case ends `h 0.00, on false`; cdp released 0.
 - t60 damage report: dmg 0/1/2 gives reports 0/1/1 and clear at ≈ 10/21/24 s; knock [0,1,2].

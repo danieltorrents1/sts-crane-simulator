@@ -14,7 +14,7 @@ const {chromium,devices}=require('playwright');
    out.push(['sill 1',JSON.stringify({leg:S.dmg.leg.toFixed(2),top:!!S.dmg.top}),document.getElementById('msg').textContent]);
    // 3: full speed into the sill: topple
    __ev("S.dmg=newDmg();S.laden=true;S.landed=false;S.X=-18;S.th=0;S.om=0;S.V=0;S.hv=0;S.L=PV-8;");
-   for(let i=0;i<240*6&&!S.dmg.top;i++)__step(1/240,-1,0);
+   for(let i=0;i<240*9&&!S.dmg.top;i++)__step(1/240,-1,0); /* 9 s: the box hangs ~7 m behind the trolley at full acceleration */
    out.push(['sill full',JSON.stringify({leg:S.dmg.leg.toFixed(2),top:S.dmg.top&&S.dmg.top.d}),document.getElementById('msg').textContent]);
    return out});
  console.log(res.map(r=>r.join(' | ')).join('\n'));

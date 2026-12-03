@@ -221,6 +221,9 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
         <li>Boxes come off the ship with their cones (twistlocks) still in. Land them on the twistlock stand by the landside legs, keep them locked on and hold dead still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. Loading, they fit the cones there.</li>
         <li>Damage a box on the way to the stand (a hard knock on anything, or a hard set-down) and the foreman has to inspect it, photograph it and fill out a damage report before the all clear: 10 to 15 s of you sitting still.</li>
         <li>Sound the siren as you lift off the ship: the lashers need a few seconds to get out of their huts to the stand, and the box should never sit there waiting for them.</li>
+        <li>Set a box down and keep lowering and the ropes go slack (the CMS screen shows SLACK). Hoist slowly to wind the slack in before it lifts, or it snatches.</li>
+        <li>Land half on a box and the spreader rolls toward the open side as you lower, then slides off the edge. Line up before you come down.</li>
+        <li>Wind across the quay leans the load landward, a box more than the bare spreader; the CMS shows the wind. Allow for it when you line up.</li>
         <li>Swing timing depends only on rope length: long rope, slow swing. "Period" shows one full swing.</li>
         <li>Stop in two equal steps about half a period apart: ease to half speed, wait half a swing, then ease to zero.</li>
         <li>Matching a swing: as the box comes through under you, drive at its speed and it carries on under you at that speed, with no swing. The trolley needs about a second to reach walking pace, so start the push just before the box gets to you, not when it is already past.</li>
@@ -270,7 +273,8 @@ const hot=window.claude?.hot;
 
 const S={X:18,V:0,L:24,hv:0,th:0,om:0,landed:false,xl:0,yl:0,laden:false,boxCol:COLS[0],rows:[],lanes:[],lane:null,nextLane:null,pend:null,scs:[],src:null,dst:null,
   phase:'pick',target:null,t:0,cyc:null,moves:[],drills:[],last:null,lastBump:-9,lastContact:-9,drill:null,
-  fl:{W:false,L:false},restT:-9,sideT:-9,lastTouch:-9,lastRow:null,dmg:null,cones:[0,0,0,0],lp:null,unsafe:0,boxDmg:0,pickDmg:0,tagged:false,insp:false,reports:0};
+  fl:{W:false,L:false},restT:-9,sideT:-9,lastTouch:-9,lastRow:null,dmg:null,cones:[0,0,0,0],lp:null,unsafe:0,boxDmg:0,pickDmg:0,tagged:false,insp:false,reports:0,
+  slk:0,slkM:0,slkN:false,ps:0,perch:null,A:0,wind:5,weq:0}; /* slk rope slack (m), ps spreader list (rad, + = the +x side down), perch: resting tipped on an edge, A trolley acceleration */
 const newDmg=()=>({minor:0,heavy:0,leg:0,dir:1,top:null,shake:0,log:[]});S.dmg=newDmg();
 /* flippers: corner guides that flip down over each end of the spreader and wrap the box corner.
    Each has a straight inner face just outside the box side (FCL clearance) and a flared lower guide plate that opens
@@ -455,7 +459,7 @@ function horn(){if(mode==='catch'||paused||S.dmg.top)return;SND.ev('siren');crew
 function newCyc(start){S.cyc={start,bumps:0,contacts:0,pick:null,place:null,samp:[],ns:0}}
 function newScene(){
   S.dmg=newDmg();$('over').hidden=true;
-  S.moves=[];S.drills=[];S.last=null;S.landed=false;S.hv=0;S.V=0;look.y=0;look.p=0;
+  S.moves=[];S.drills=[];S.last=null;S.landed=false;S.hv=0;S.V=0;S.A=0;S.slk=S.slkM=0;S.slkN=false;S.ps=0;S.perch=null;look.y=0;look.p=0;
   S.lastRow=null;S.fl.W=S.fl.L=false;syncFlipUI();
   fillRows();clearSCs();S.lanes=LANES.map(x=>({x,box:null,sc:null}));S.pend=null;S.nextLane=null;S.lane=null;S.cones=[0,0,0,0];S.lp=null;S.unsafe=0;S.boxDmg=S.pickDmg=0;S.tagged=S.insp=false;S.reports=0;crewReset();
   if(mode==='load'){S.lane=pick(S.lanes);S.lane.box=pick(COLS)}
@@ -470,13 +474,13 @@ function newScene(){
 }
 function startCatch(){
   S.laden=true;S.boxCol=pick(COLS);S.landed=false;S.phase='pick';
-  S.L=PV-C.lift+Math.random()*26;S.X=-27+Math.random()*22;S.V=0;S.hv=0;
+  S.L=PV-C.lift+Math.random()*26;S.X=-27+Math.random()*22;S.V=0;S.A=0;S.hv=0;S.perch=null;S.ps=0;S.slk=0;
   const A=1.0+Math.random()*1.4;S.th=(Math.random()<.5?-1:1)*Math.asin(A/S.L);S.om=0;
   S.target=null;S.drill={t0:S.t,calm:0,done:null,at:0};
   $('coach').textContent='The load starts swinging. Catch it: just before it comes through under you, drive with it at its speed so it carries on under you, then ease off in two steps half a period apart. Done when swing stays under 15 cm with the trolley stopped for a second.';
 }
-function sp(){if(S.landed)return{x:S.xl,y:S.yl};return{x:S.X+S.L*Math.sin(S.th),y:PV-S.L*Math.cos(S.th)}}
-function amp(){if(S.landed)return 0;return S.L*Math.hypot(S.th,S.om/Math.sqrt(g/S.L))}
+function sp(){if(S.landed)return{x:S.xl,y:S.yl};if(S.perch)return{x:S.perch.cx,y:S.perch.cy};return{x:S.X+S.L*Math.sin(S.th),y:PV-S.L*Math.cos(S.th)}}
+function amp(){if(S.landed||S.perch)return 0;return S.L*Math.hypot(S.th-S.weq,S.om/Math.sqrt(g/S.L))} /* swing about where the wind holds it */
 
 /* soft touch-down out the back, like the crane makers' landing slowdown: lowering speed is capped by a braking curve
    (C.sa m/s2) that comes down to C.slow m/s about C.sz metres above whatever is under the spreader or box, then holds
@@ -487,27 +491,46 @@ function softCap(vDn){
   const c=Math.sqrt(C.slow*C.slow+2*C.sa*Math.max(0,h-C.sz)),k=0.3;
   return Math.max(C.slow,(vDn+c-Math.sqrt((vDn-c)*(vDn-c)+k*k))/2);
 }
+/* SLK: the slack-rope switch trips at 3 m of slack. PSLIP: a spreader perched on an edge slides off past 0.3 rad (17 deg: steel on steel, ~0.3).
+   RA: the rope groups hang 0.9 m either side of the spreader's centre. WIND: 1 in the game; the precision tests set it to 0 */
+const SLK=3,PSLIP=0.3,RA=0.9;let WIND=1;
+/* m/s across the quay, as the CMS shows: it changes over minutes (periods ~2-6 min), well away from any swing period (5-15 s), so it
+   leans the load rather than pumping it; the quick gusts you hear in the cab are too short to move a 32 t box */
+const windAt=t=>3+4*(0.5+0.5*Math.sin(t*0.045)*Math.cos(t*0.017+1));
 function step(h,cT,cH){
   S.t+=h;
-  /* trolley drive: speed follows the stick, ramping up at the acceleration rate and down at the (quicker) braking rate */
+  /* trolley drive: speed follows the stick, ramping up at the acceleration rate and down at the (quicker) braking rate, the corners
+     rounded off over 0.3 s (jerk limited) like a crane's drive, so a stick blip doesn't kick the load with a step in acceleration */
   const vT=C.tv/60,tg=cT*vT,aT=vT/(Math.abs(tg)<Math.abs(S.V)||tg*S.V<0?C.tdt:C.tt);
   const vUp=(S.laden?C.hlu:C.heu)/60,vDn=(S.laden?C.hl:C.he)/60,aH=vUp/(S.laden?C.htl:C.hte);
-  const a=Math.max(-aT,Math.min(aT,(tg-S.V)/h));
+  const e=tg-S.V,J=aT/0.3,aD=Math.sign(e)*Math.min(aT,Math.sqrt(2*J*Math.abs(e)),Math.abs(e)/h);
+  S.A+=Math.max(-J*h,Math.min(J*h,aD-S.A));const a=S.A;
   S.V+=a*h;S.X+=S.V*h;
-  if(S.X<-46&&S.V<0){S.X=-46;S.V=0}
-  if(S.X>61&&S.V>0){S.X=61;S.V=0}
-  let goal=cH*(cH>0?vUp:vDn);if(S.landed&&goal<0)goal=0;
-  if(goal<0&&!S.landed&&S.X<-22)goal=Math.max(goal,-softCap(vDn));
+  if(S.X<-46&&S.V<0){S.X=-46;S.V=0;S.A=0}
+  if(S.X>61&&S.V>0){S.X=61;S.V=0;S.A=0}
+  /* rope slack: an empty spreader landed on a box can't be lowered further (all four landed pins: the ZPMC interlock), but a box
+     set down can: keep lowering and the ropes pay out slack until the slack-rope switch trips at SLK. Hoisting winds it in first */
+  let goal=cH*(cH>0?vUp:vDn);
+  if(S.landed&&goal<0&&!S.laden)goal=0;
+  if(goal<0&&!S.landed&&!S.perch&&S.X<-22)goal=Math.max(goal,-softCap(vDn));
   S.hv+=Math.max(-aH*h,Math.min(aH*h,goal-S.hv));
+  if(S.slk>=SLK&&S.hv<0){S.hv=0;if(!S.slkN){S.slkN=true;note('Slack rope: the hoist has stopped lowering. Hoist to take up the slack before you lift.','bad',5000)}}
   if(S.landed){
-    if(S.hv>0.02){S.L=Math.hypot(S.xl-S.X,PV-S.yl);S.th=Math.asin((S.xl-S.X)/S.L);S.om=0;S.landed=false}
-    else{S.hv=Math.max(0,S.hv);return}
+    S.slk=Math.max(0,S.slk-S.hv*h);S.slkM=Math.max(S.slkM,S.slk);
+    if(S.slk>0||S.hv<=0.02){if(S.slk<=0)S.hv=Math.max(0,S.hv);return}
+    /* the slack is out and the ropes come taut: at speed with a box on, that's a snatch */
+    if(S.laden&&S.slkM>0.3&&S.hv>0.6){SND.ev('bump',1);shake(0.35);note('Snatch: the slack came out at '+Math.round(S.hv*60)+' m/min with a box on. Wind the slack in slowly, then lift.','bad',5000)}
+    S.L=Math.hypot(S.xl-S.X,PV-S.yl);S.th=Math.asin((S.xl-S.X)/S.L);S.om=0;S.landed=false;S.slk=S.slkM=0;S.slkN=false;
   }
+  if(S.perch){perchStep(h);return}
+  if(S.ps)S.ps*=Math.exp(-h/0.3); /* off the edge, the spreader swings back level under its ropes */
+  /* wind across the quay, onshore: drag 1/2 rho Cd A v^2 (Cd 1) on a box's long side (31.7 m2) or the bare spreader (3 m2) */
+  S.wind=windAt(S.t);const aw=-WIND*0.6125*S.wind*S.wind*(S.laden?31.7:3)/(S.laden?32000:11000);S.weq=Math.atan(aw/g);
   const p0=sp(),Ld=-S.hv;
   S.L+=Ld*h;
   const Lmin=PV-C.lift;if(S.L<Lmin){S.L=Lmin;S.hv=Math.min(S.hv,0)}
   if(S.L>PV+17){S.L=PV+17;S.hv=Math.max(S.hv,0)}
-  const al=(-g*Math.sin(S.th)-a*Math.cos(S.th)-2*Ld*S.om)/S.L-C.damp*S.om;
+  const al=(-g*Math.sin(S.th)-(a-aw)*Math.cos(S.th)-2*Ld*S.om)/S.L-C.damp*S.om;
   S.om+=al*h;S.th+=S.om*h;
   collide(p0,Ld,h);
 }
@@ -742,6 +765,32 @@ function crashCard(){
   $('overS').innerHTML=[['Boxes moved',S.moves.length],['Dents',D.minor],['Heavy damage',D.heavy]].map(([k,v])=>`<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
   NET.crash();
 }
+/* how far the tops at this height reach under a body: [left, right] of the support it is sitting on */
+function support(r,top){let a=1e9,b=-1e9;for(const o of OBS){if(Math.abs(o.top-top)>0.06||o.bot!=null)continue;const x0=Math.max(r.x0,o.x0),x1=Math.min(r.x1,o.x1);if(x1-x0>0.03){a=Math.min(a,x0);b=Math.max(b,x1)}}return[a,b]}
+/* perched: the spreader (or the box on it) came down with its centre past the edge of what it landed on, so it tips about that
+   edge. The open side hangs on its taut ropes, so each metre of rope paid out lets that side down: it rolls toward the open side.
+   It stops on whatever is under the open side (rope paid out after that is slack), past PSLIP it slides off the edge, and the
+   ropes drag it off if the trolley moves away. Hoisting lifts the open side back level first. */
+function perchStep(h){
+  const P=S.perch,w=HW;S.L+=-S.hv*h;
+  const u=S.L-P.L0;if(u<=0){perchOff(0);return}
+  let lim=1.4,oL=null;
+  for(const o of OBS){if(o.top>=P.ey-0.01||o.bot!=null)continue;const end=P.ex+P.s*(P.d+w),n0=P.s>0?Math.max(o.x0,P.ex):Math.min(o.x1,P.ex),n1=P.s>0?Math.min(o.x1,end):Math.max(o.x0,end);
+    if(P.s>0?n1-n0<0.02:n0-n1<0.02)continue;const L=Math.atan2(P.ey-o.top,Math.abs(n1-P.ex));if(L<lim){lim=L;oL=o}}
+  const want=Math.asin(Math.min(1,u/(P.d+RA))),psi=Math.min(want,lim);
+  if(want>PSLIP&&lim>PSLIP){perchOff(1);return}
+  S.slk=Math.max(0,u-(P.d+RA)*Math.sin(psi));
+  if(psi>=lim-1e-4&&!P.rest){P.rest=true;impact(oL,0.7*Math.abs(S.hv)*(P.d+w)/(P.d+RA),0);SND.ev('bump',0.6)}else if(psi<lim-0.01)P.rest=false;
+  const ax=P.ex+P.s*(P.d+RA)*Math.cos(psi);if(Math.abs(ax-S.X)>0.08*S.L){perchOff(1);return}
+  P.psi=psi;S.ps=P.s*psi;const bx=P.ex+P.s*P.d*Math.cos(psi),by=P.ey-P.d*Math.sin(psi);
+  P.cx=bx-P.s*P.dy*Math.sin(psi);P.cy=by-P.dy*Math.cos(psi);
+  S.th=Math.asin(Math.max(-0.95,Math.min(0.95,(P.cx-S.X)/S.L)));S.om=0;
+}
+/* back to hanging: hoisted level (kick 0), or slid or dragged off the edge (kick 1) */
+function perchOff(kick){const P=S.perch;S.perch=null;S.slk=0;S.slkN=false;
+  S.L=Math.max(PV-C.lift,Math.hypot(P.cx-S.X,PV-P.cy));S.th=Math.asin(Math.max(-0.95,Math.min(0.95,(P.cx-S.X)/S.L)));S.om=0;
+  if(kick){S.om=P.s*0.7/(S.L*Math.cos(S.th));SND.ev('bump',0.9);if(S.cyc)S.cyc.bumps++;S.lastBump=S.t;
+    note('Slid off the edge of '+(P.o.n||'the stack')+'. Half on a box, the spreader rolls to the open side: line up before you lower.','bad',5000)}}
 function contact(p0,Ld,h){
   const p=sp(),shift=p.x-p0.x;
   for(const r of parts(p)){
@@ -757,6 +806,13 @@ function contact(p0,Ld,h){
         if(r.k==='b'&&ov<=0.03)continue;
         const vI=(p0.y-p.y)/h,hitNow=S.t-S.restT>0.3&&impact(o,vI,0);
         if(r.k==='b'&&isTargetStack(o)&&Math.abs(p.x-S.target.x)<=(S.target.tol??C.tol)){touchdown(p,o.top-r.dy,loadVX(Ld),(p.y-p0.y)/h);return 'land'}
+        /* its centre past the edge of what it came down on: it tips (perchStep) instead of sitting flat on air */
+        const su=r.k==='b'&&support(r,o.top);
+        if(su&&(p.x<su[0]-0.02||p.x>su[1]+0.02)){const ex=p.x>su[1]?su[1]:su[0],L0=(PV-(o.top-r.dy))/Math.cos(S.th);
+          S.perch={ex,ey:o.top,s:Math.sign(p.x-ex)||1,d:Math.abs(p.x-ex),L0,dy:r.dy,o,cx:p.x,cy:o.top-r.dy,psi:0,rest:false};S.L=L0;S.om=0;
+          if(S.t-S.lastBump>0.8){if(S.cyc)S.cyc.bumps++;S.lastBump=S.t;SND.ev('bump',0.7);
+            note('Half on '+(isTargetStack(o)?'the target box':o.n||'the stack')+': it rolls toward the open side as you lower. Hoist and line up.','bad',5000)}
+          S.restT=S.t;return 'perch'}
         S.L=(PV-(o.top-r.dy))/Math.cos(S.th);S.hv=Math.max(S.hv,0);
         setLoadVX(loadVX(Ld)*Math.exp(-6*h),Ld);
         if(hitNow){if(S.cyc)S.cyc.bumps++;S.lastBump=S.t}
@@ -948,6 +1004,9 @@ view.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;c
   cine=null;const L=brk?BL:look,ym=brk?2.1:2.6;L.y=Math.max(-ym,Math.min(ym,L.y+dx*0.004));L.p=Math.max(brk?-1.25:-1.5,Math.min(brk?1.05:0.9,L.p+dy*0.004))});
 ['pointerup','pointercancel'].forEach(t=>view.addEventListener(t,e=>{if(drag&&e.pointerId===drag.id)drag=null}));
 
+/* a photo in the cab: a lasher on a hatch cover by the water, made into low-poly art like the rest of the game (no names, logos,
+   badges or metadata; the original photo isn't in the project) */
+const CAB_PHOTO='data:image/png;base64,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';
 /* 3D */
 let G=null,VW=1,VH=1;
 function init3d(){
@@ -1099,6 +1158,8 @@ function init3d(){
     part(0.05,0.3,0.2,1.6,0.2,-0.82,'#2b2f34');part(0.06,0.17,0.06,1.56,0.12,-0.7,'#15181b');
     part(0.07,0.5,0.34,-0.39,0.5,-0.62,'#ff7a1a');[0.42,0.56].forEach(y=>part(0.075,0.035,0.345,-0.39,y,-0.62,'#dfe5e8'));
     part(0.13,0.42,0.13,-0.33,-1.03,0.78,'#c22b22');part(0.05,0.06,0.05,-0.33,-0.8,0.78,'#222');
+    /* a photo frame on the back wall, right of the seat: look back over your right shoulder */
+    [0.145,-0.145].forEach(y=>part(0.02,0.025,0.262,-0.41,0.3+y,0.55,'#3a2b20'));[0.1185,-0.1185].forEach(z=>part(0.02,0.315,0.025,-0.41,0.3,0.55+z,'#3a2b20'));
     /* the lamp bar's housing on the bottom front frame; the CMS screen's bezel turned to face you, on an arm from the front-right post */
     part(0.06,0.085,0.44,1.6,-1.17,0,BK);
     o3.position.set(1.25,-0.3,0.72);o3.lookAt(0,0,0);q.makeRotationFromQuaternion(o3.quaternion);
@@ -1106,6 +1167,8 @@ function init3d(){
     build(new T3.MeshLambertMaterial({vertexColors:true}));
     const cv=document.createElement('canvas');cv.width=256;cv.height=128;const cms=new T3.CanvasTexture(cv);cms.minFilter=T3.LinearFilter;cms.generateMipmaps=false;
     const scr=new T3.Mesh(new T3.PlaneGeometry(0.27,0.135),new T3.MeshBasicMaterial({map:cms}));scr.position.copy(o3.position);scr.quaternion.copy(o3.quaternion);scr.translateZ(0.019);cab.add(scr);
+    {const im=new Image(),tx=new T3.Texture(im);tx.minFilter=T3.LinearFilter;tx.generateMipmaps=false;im.onload=()=>{tx.needsUpdate=true};im.src=CAB_PHOTO;
+      const ph=new T3.Mesh(new T3.PlaneGeometry(0.212,0.265),new T3.MeshBasicMaterial({map:tx,color:'#c8c8c8'}));ph.rotation.y=Math.PI/2;ph.position.set(-0.408,0.3,0.55);cab.add(ph)}
     [-0.12,0,0.12].forEach(z=>part(0.02,0.05,0.08,1.565,-1.17,z,'#000'));const lamps=build(new T3.MeshBasicMaterial({vertexColors:true}));
     /* the master controllers tilt with your sticks: left hoist (pull back to hoist), right trolley (push for out) */
     const joy=[-1,1].map(s=>{part(0.026,0.13,0.026,0,0.065,0,'#111');part(0.05,0.09,0.045,0,0.15,0,'#2a2a2a');part(0.03,0.012,0.03,0,0.198,0,s<0?'#c0392b':'#e8c21c');
@@ -1204,6 +1267,8 @@ function init3d(){
     Object.entries(by).forEach(([c,l])=>inst(rbay,BOXG,mat(c,true),l));
     (RM.lanes||[]).forEach((c,i)=>{if(c){const b=boxMesh(c);b.position.set(LANES[i],0,65);rbay.add(b)}})}
   const ropes=Array.from({length:8},()=>{const m=new T3.Mesh(rgeo,rmat);TOP.add(m);return m});
+  /* the lower half of each rope when it's slack and bows out (hidden otherwise) */
+  const ropes2=Array.from({length:8},()=>{const m=new T3.Mesh(rgeo,rmat);m.visible=false;TOP.add(m);return m});
   const TQ=new T3.Quaternion(),TZ=new T3.Vector3(0,0,1),TA=new T3.Matrix4(),TB=new T3.Matrix4();let tKey='';
   function tilt(a,d){const k=a.toFixed(5)+'|'+d;if(k===tKey)return;tKey=k;const px=d>0?0:-30.5;TQ.setFromAxisAngle(TZ,-d*a);
     TOP.matrix.makeTranslation(px,0,0).multiply(TA.makeRotationFromQuaternion(TQ)).multiply(TB.makeTranslation(-px,0,0));TOP.matrixWorldNeedsUpdate=true}
@@ -1909,7 +1974,7 @@ function init3d(){
     return{M,update,cam:camSet};
   }
   const smk=smoke3d();
-  return{R,sc,cam,cabIn,mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,cones,dent,dentH,tag,crew3d,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,wreckPose,camM,
+  return{R,sc,cam,cabIn,ropes2,mm:new T3.Vector3(),mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,cones,dent,dentH,tag,crew3d,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,wreckPose,camM,
     v:new T3.Vector3(),up:new T3.Vector3(0,1,0),a:new T3.Vector3(),b:new T3.Vector3(),d:new T3.Vector3()};
 }
 function rebuild3d(){
@@ -1928,10 +1993,10 @@ function cabLive(p,dt,kf){
   if(st!==ci.st){ci.st=st;const a=ci.lamps.geometry.attributes.color;[S.landed,S.laden,!S.laden].forEach((on,i)=>{const c=on?ci.on[i]:ci.off[i];for(let k=0;k<36;k++)a.setXYZ(i*36+k,c.r,c.g,c.b)});a.needsUpdate=true}
   ci.joy[0].rotation.z+=(0.35*JOY.h-ci.joy[0].rotation.z)*kf;ci.joy[1].rotation.z+=(-0.35*JOY.t-ci.joy[1].rotation.z)*kf;
   ci.t-=dt;if(ci.t>0)return;ci.t=0.5;
-  const x=ci.cv.getContext('2d'),gust=0.55+0.45*Math.sin(S.t*0.37)*Math.sin(S.t*0.13+1.3),bc=S.boxCol||'#000000';
+  const x=ci.cv.getContext('2d'),bc=S.boxCol||'#000000';
   const load=S.laden&&mode!=='catch'?8+(bc.charCodeAt(2)*7+bc.charCodeAt(4)*3)%22+0.1*(bc.charCodeAt(5)%10):0;
   x.fillStyle='#0c1822';x.fillRect(0,0,256,128);x.fillStyle='#1e3a52';x.fillRect(0,0,256,24);
-  x.fillStyle='#cfe3f2';x.font='bold 15px sans-serif';x.fillText('CMS',8,17);x.fillText('WIND '+(4+5*gust).toFixed(0)+' m/s',150,17);
+  x.fillStyle='#cfe3f2';x.font='bold 15px sans-serif';x.fillText('CMS',8,17);if(S.slk>0.05){x.fillStyle='#ff6b5e';x.fillText('SLACK '+S.slk.toFixed(1)+' m',136,17)}else x.fillText('WIND '+S.wind.toFixed(0)+' m/s',150,17);
   x.font='bold 21px sans-serif';
   [['LOAD',load.toFixed(1)+' t'],['HOIST',p.y.toFixed(1)+' m'],['TROLLEY',(S.X>=0?'+':'')+S.X.toFixed(1)+' m']].forEach(([k,v],i)=>{x.fillStyle='#7fa3bf';x.fillText(k,8,50+i*26);x.fillStyle='#ffffff';x.fillText(v,120,50+i*26)});
   x.fillStyle=S.laden?'#39f56a':S.landed?'#ffcc33':'#ff6b5e';x.fillRect(244,30,8,90);
@@ -1943,12 +2008,16 @@ function render3d(p,dt){
   const kf=1-Math.exp(-10*dt);
   cabLive(p,dt,kf);
   G.flips.forEach(f=>{const tg=S.fl[f.s>0?'W':'L']?0:f.stow;if(Math.abs(tg-f.a)>1e-3){f.a+=(tg-f.a)*kf;f.pv.rotation.x=f.a}});
-  G.spr.position.set(p.x,p.y,0);G.load.visible=S.laden;if(S.laden)G.load.material=G.mat(S.boxCol,true);
+  G.spr.position.set(p.x,p.y,0);G.spr.rotation.z=-S.ps;G.load.visible=S.laden;if(S.laden)G.load.material=G.mat(S.boxCol,true);
   G.cones.forEach((c,i)=>{c.visible=S.laden&&!!S.cones[i]});G.dent.visible=S.laden&&S.boxDmg>0;G.dentH.visible=S.laden&&S.boxDmg>1;G.tag.visible=S.laden&&S.tagged;G.crew3d(S.t);
   const WR=S.dmg.top&&S.dmg.top.W,cm=G.wreckPose(WR);let wb=null;
   if(WR){wb=WR.body(S.X);p={x:WR.spr.x,y:WR.spr.y};G.spr.position.set(p.x,p.y,0)}
-  G.ropes.forEach((m,i)=>{if(wb){const q=WR.wp(wb,S.X+RT[i][0],PV+2);G.a.set(q.x,q.y,RT[i][1])}else G.a.set(S.X+RT[i][0],PV+2,RT[i][1]);G.b.set(p.x+RB[i][0],p.y+2,RB[i][1]);G.d.subVectors(G.a,G.b);const len=G.d.length();
-    m.position.copy(G.b).addScaledVector(G.d,0.5);m.scale.set(1,len,1);m.quaternion.setFromUnitVectors(G.up,G.d.normalize())});
+  /* ropes from the trolley sheaves to the headblock, which tilts with the spreader; slack ones bow out in two pieces */
+  const rope=(m,a,b)=>{G.d.subVectors(a,b);const len=G.d.length();m.position.copy(b).addScaledVector(G.d,0.5);m.scale.set(1,len,1);m.quaternion.setFromUnitVectors(G.up,G.d.normalize())};
+  const rc=Math.cos(-S.ps),rs=Math.sin(-S.ps),sag=!wb&&S.slk>0.02?S.slk:0;
+  G.ropes.forEach((m,i)=>{if(wb){const q=WR.wp(wb,S.X+RT[i][0],PV+2);G.a.set(q.x,q.y,RT[i][1])}else G.a.set(S.X+RT[i][0],PV+2,RT[i][1]);const ox=RB[i][0];G.b.set(p.x+ox*rc-2*rs,p.y+ox*rs+2*rc,RB[i][1]);
+    if(sag){const D=G.a.distanceTo(G.b);G.mm.addVectors(G.a,G.b).multiplyScalar(0.5);G.mm.x+=Math.sign(RT[i][0])*Math.min(2.5,Math.sqrt(sag*(2*D+sag))/2);rope(m,G.a,G.mm);rope(G.ropes2[i],G.mm,G.b);G.ropes2[i].visible=true}
+    else{rope(m,G.a,G.b);G.ropes2[i].visible=false}});
   const T=S.target;G.tgt.visible=!!T;if(T)G.tgt.position.set(T.x,T.top+0.03,0);
   S.scs.forEach(c=>{if(!c.o){c.o=G.sc3d();G.scG.add(c.o.g)}c.o.g.position.set(c.lane.x,0,c.z);c.o.hs.position.y=c.hy+TIER;
     c.o.cb.visible=!!c.col;if(c.col)c.o.cb.material=G.mat(c.col,true)});
@@ -2001,7 +2070,7 @@ function drawChart(){
 const hudEls={};const setT=(id,s)=>{const el=hudEls[id]||(hudEls[id]=$(id));if(el._t!==s){el._t=s;el.textContent=s}};
 let tindKey='';
 function hud(p){
-  setT('g_tv',String(Math.round(Math.abs(S.V)*60)));setT('g_hv',String(Math.round((S.landed?0:S.hv)*60)));  const L=S.landed?Math.hypot(S.xl-S.X,PV-S.yl):S.L;setT('g_T',per(L).toFixed(1));setT('g_A',amp().toFixed(1));
+  setT('g_tv',String(Math.round(Math.abs(S.V)*60)));setT('g_hv',String(Math.round(S.hv*60)));  const L=S.landed?Math.hypot(S.xl-S.X,PV-S.yl):S.L;setT('g_T',per(L).toFixed(1));setT('g_A',amp().toFixed(1));
   if(mode==='catch'){const d=S.drill;setT('g_ct',d?(d.done!=null?d.done:S.t-d.t0).toFixed(1)+'s':'–')}
   else setT('g_ct',S.cyc&&S.cyc.start!=null?fmt(S.t-S.cyc.start):'0:00');
   const T=S.target;let html,ok=false;
