@@ -1,0 +1,9 @@
+STS Swing Trainer - phone app version
+
+1. Put every file in this folder on any static web host (GitHub Pages, Netlify, Cloudflare Pages...). Keep them together, at the same level.
+2. On the iPhone, open the site's address in Safari.
+3. Tap Share, then "Add to Home Screen" (leave "Open as Web App" on if you see it), then Add.
+4. Start it from the new home-screen icon: it runs full screen with no browser bars. Play in landscape.
+
+After the first launch it also works with no signal. When you upload a new version, open the app once with signal and it updates itself.
+index.html alone also works if your host takes a single file, but without the icon and without offline play.
