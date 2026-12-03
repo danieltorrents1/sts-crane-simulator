@@ -824,7 +824,7 @@ function renderSheet(){
   $('info').textContent=`Trolley ${C.tv} m/min, ${C.tt} s to full speed, ${C.tdt} s to stop (ZPMC manual: ~6 s). Hoist up ${C.hlu}/${C.heu} m/min with a box/empty, down ${C.hl}/${C.he}; out the back it eases to ${Math.round(C.slow*60)} m/min about ${Math.round(C.sz)} m above the landing. Screen ${PF.hz?Math.round(PF.hz)+' Hz':'measuring'}, running ${Math.round(PF.fps)} fps at ${PF.dpr.toFixed(2)}× resolution.`;
   drawChart();
 }
-function openSheet(){paused=true;$('sheet').hidden=false;renderSheet()}
+function openSheet(){releaseSticks();paused=true;$('sheet').hidden=false;renderSheet()}
 function closeSheet(){paused=false;$('sheet').hidden=true}
 $('menuBtn').addEventListener('click',openSheet);
 $('resume').addEventListener('click',closeSheet);
@@ -860,11 +860,30 @@ function slider(el,axis,set,ex=1.35,dzn=0.07,trav=0){
     const d=Math.max(-tr,Math.min(tr,pos(e)-o)),k=d*half/tr;
     let v=d/tr;if(axis==='y')v=-v;const cmd=Math.abs(v)<dzn?0:Math.sign(v)*Math.pow((Math.abs(v)-dzn)/(1-dzn),ex);
     set(cmd);knob.style.transform=axis==='x'?`translate3d(${k}px,0,0)`:`translate3d(0,${k}px,0)`};
-  el.addEventListener('pointerdown',e=>{if(id!==null)return;e.preventDefault();id=e.pointerId;o=pos(e);try{el.setPointerCapture(id)}catch(_){}el.classList.add('on');upd(e)});
-  el.addEventListener('pointermove',e=>{if(e.pointerId===id)upd(e)});
-  const end=e=>{if(e.pointerId!==id)return;id=null;set(0);el.classList.remove('on');knob.style.transform=''};
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,end));
+  /* iOS can swallow the finger-up (thumb off the screen edge, a system gesture, an alert or the menu coming up over it), so
+     on a touch screen the sticks follow touch identifiers, and every touch anywhere checks the held one is still on the
+     glass; a new thumb on a stick always takes it over. A lost release can then never leave a stick stuck on. */
+  const start=(nid,e)=>{id=nid;o=pos(e);el.classList.add('on');upd(e)};
+  const release=()=>{if(id===null)return;id=null;set(0);el.classList.remove('on');knob.style.transform=''};
+  if(TOUCH){
+    el.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];if(t)start(t.identifier,t)},{passive:false});
+    el.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===id)upd(t)},{passive:false});
+    ['touchend','touchcancel'].forEach(k=>el.addEventListener(k,e=>{for(const t of e.changedTouches)if(t.identifier===id)release()}));
+    STICKS.push({held:()=>id,release});
+  }else{
+    el.addEventListener('pointerdown',e=>{e.preventDefault();start(e.pointerId,e);try{el.setPointerCapture(id)}catch(_){}});
+    el.addEventListener('pointermove',e=>{if(e.pointerId===id)upd(e)});
+    ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,e=>{if(e.pointerId===id)release()}));
+    STICKS.push({held:()=>id,release});
+  }
 }
+const TOUCH='ontouchstart' in window&&navigator.maxTouchPoints>0,STICKS=[];
+const releaseSticks=()=>{STICKS.forEach(k=>k.release());ctl.t=ctl.h=0};
+/* any touch event lists every finger still on the screen: drop a stick whose finger isn't among them */
+if(TOUCH)['touchstart','touchend','touchcancel'].forEach(k=>addEventListener(k,e=>{
+  const on=new Set([...e.touches].map(t=>t.identifier));STICKS.forEach(st=>{const h=st.held();if(h!==null&&!on.has(h))st.release()})},{capture:true,passive:true}));
+['blur','pagehide','orientationchange'].forEach(k=>addEventListener(k,releaseSticks));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseSticks()});
 slider($('trkT'),'y',v=>ctl.t=v,2,0.06,110);
 slider($('trkH'),'y',v=>ctl.h=-v,2.2,0.1);
 $('lockBtn').addEventListener('pointerdown',e=>{e.preventDefault();toggleLock()});
