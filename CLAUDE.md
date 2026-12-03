@@ -5,7 +5,7 @@ Live: https://danieltorrents1.github.io/sts-crane-simulator/ (GitHub Pages, root
 This brief loads every session and should be enough to start work without reading the 200 KB source. History: `CHANGELOG.md`.
 
 ## State (rewrite on every change)
-- Live: **sts-v39**: siren button removed; the lashers come out by themselves when a box is locked (`toggleLock()` calls `crewCall(false)`). v38: 62 GL draws a frame in the normal cab view (was 213).
+- Live: **sts-v40**: the lashers come out of the hut when the box lands on the stand, each after his own delay (`lashMood`: watching 1-2.5 s 72 %, tea 3-6 s 20 %, phone 8-15 s 8 %); the wait isn't the driver's fault (no coaching tip). v39 removed the siren; v38: 62 GL draws a frame (was 213).
 - Next: nothing queued. Not done from the fps review (measured, smaller): hoist ropes as one instanced mesh, 4-tap shadow filter, shadow map redrawn only when a caster moves, a 60 fps cap for 120 Hz screens (owner to decide: smoother vs cooler).
 
 ## Owner's rules
@@ -17,7 +17,7 @@ This brief loads every session and should be enough to start work without readin
 - The HUD must be neat and professional: nothing overlaps on any iPhone, either orientation (t20 checks the smallest and largest phones).
 - Publish every update: build, test, push to `main`, confirm it's live.
 - It's a simulator, never a trainer: no "trainer", "training", "practise" or "drill" in names or player-facing text (renamed in v33).
-- No siren or horn button to call the lashers (owner: "so annoying", removed 2026-12-04). They come out on their own when a box is locked.
+- No siren or horn button to call the lashers (owner: "so annoying", removed 2026-12-04). They come out of the hut as soon as the box lands on the stand, not before (owner, 2026-12-04), and aren't always quick: tea, phone.
 - Nothing may block the view down from the cab, landscape or portrait (the spreader must stay in sight). Check both `*_play` screenshots.
 
 ## Design notes (from the build so far)
@@ -51,7 +51,7 @@ This brief loads every session and should be enough to start work without readin
 ## Game flow
 - `S` holds all state: trolley `X V`, rope `L`, hoist speed `hv` (+ up), swing `th om`, `landed xl yl lp`, `laden boxCol`, `rows[{x,n,c}]`, `lanes[{x,box,sc}]`, `scs`, `src dst lane nextLane pend`, `phase` pick|stand|place, `target{x,top,name,tol,snap}`, `cyc` (this move), `moves drills last`, `fl{W,L}`, `dmg` (`newDmg()`: minor heavy leg dir top shake log), `cones[4]` (1 = in), `boxDmg pickDmg` 0/1/2, `tagged insp reports unsafe`.
 - `mode` dis|tier|load|catch (saved in localStorage `sts-mode`); `isDis()` is true for dis and tier (tier off: every stack 8 high, `chooseJob()` always takes the river-most top box, so tier by tier from the river side). `newScene()` resets: `fillRows()` (uses `RND`), lanes, `chooseJob()` (discharge: top tier from the waterside; load: lowest tier from the landside; the row beside the last one when it can), `setTarget()`. After rows or lanes change: `rebuild()` = `buildObs()` + `rebuild3d()`.
-- A move: land on the target, `touchdown()`, LOCK (`toggleLock()`), phase stand (discharged boxes carry cones), land on the stand, `crewLand()`, lashers do the cones, all clear, phase place, land, UNLOCK, `finishCycle()`: move record `{time bumps contacts pick place samp lw unsafe rep}`, toast, `coach(m)` (one tip, in priority: lifted on lashers, damage report, lasher wait, contacts, set-down swing, pick swing, hard set-down, bumps, clean).
+- A move: land on the target, `touchdown()`, LOCK (`toggleLock()`), phase stand (discharged boxes carry cones), land on the stand, `crewLand()`, lashers do the cones, all clear, phase place, land, UNLOCK, `finishCycle()`: move record `{time bumps contacts pick place samp lw lwy unsafe rep}`, toast, `coach(m)` (one tip, in priority: lifted on lashers, damage report, contacts, set-down swing, pick swing, hard set-down, bumps, clean).
 - Straddle carriers `dispatchSC(lane,'pick'|'drop')`, `updateSCs()`: discharging, one comes for the box once you are away (`S.pend`); loading, the next box is dropped when you lock.
 - Swing catch `startCatch()` (menu: "Swing catch / swinging load"): random swing, done when the swing stays under 0.15 m with the trolley stopped for 1 s.
 
@@ -74,9 +74,9 @@ This brief loads every session and should be enough to start work without readin
 - Contacts: points every ~2.7 m along the boom (nothing passes through stacks or hull); push along the ground's normal (steep hull and stack sides push pieces off, not launch them); per-point spring, damping, friction and water forces scaled by `ne/n` (`ne` = the original point count) or explicit 1 ms steps go unstable.
 
 ## Lashers
-- `CR.st`: in, coming (`toggleLock()` calls `crewCall(false)` when a box is locked; `crewLand()` calls it late if they weren't out), ready, work (box on the stand), clear (phase place), going, in. `CR.P[0]` twistlocker (-z end), `CR.P[1]` foreman (+z end).
+- `CR.st`: in, coming (`crewLand()` calls `crewCall()` when the box lands on the stand; from the hut each lasher's delay is `lashMood(P)`, `P.why` '' tea phone; in a race `lashRand` draws from the race seed and move number so both phones match), ready, work (box on the stand), clear (phase place), going, in. `CR.P[0]` twistlocker (-z end), `CR.P[1]` foreman (+z end).
 - Each works through a queue `q` of actions `{k: go out in wait bin cone wave look photo shake write tag}` in `crewStep()`. Queue builders: `comeQ homeQ workQ inspQ binQ goW`. 3D poses in `crew3d()`.
-- Lifting during work: alarm, `S.unsafe++`. Ready for 45 s while you are still picking: back to the hut. Damaged box: the foreman's report comes first (`inspQ`: ~11 s dent, ~15 s heavy, `S.cyc.rep`). Texts in `crewLand()` and `crewMsg()`.
+- Lifting during work: alarm, `S.unsafe++`. Ready for 45 s while you are still picking: back to the hut. Damaged box: the foreman's report comes first (`inspQ`: ~11 s dent, ~15 s heavy, `S.cyc.rep`). Texts in `crewLand()`, `crewMsg()` and `lashLate()` (who is still in the hut, noted once after 4.5 s, `CR.late`). The move keeps the wait `lw` and its reason `lwy` for the summary.
 
 ## Screen and controls
 - `hud(p)` at ~12 Hz: chips `g_tv g_hv g_A g_T g_ct`, target box `#tind` (`.d` lines, `i` separator hidden in portrait), `#lockBtn` LOCK/HOLD/UNLOCK, `#flW #flL`, `#race`. `note(text,kind,ms)` writes `#msg`, `toast(html)` the move summary; each hides the other. Off-screen target arrow: `placeMarker()`.
@@ -102,9 +102,9 @@ This brief loads every session and should be enough to start work without readin
 - t19 swing/landing (runs with `WIND=0`, flippers set fully down): lands E1 E3 E4 (8, 15 cm) E4b (4 cm) E4c E6 (flipper folds back, lands centred) E7; doesn't land E2 (contact), E4 (20 cm, flippers fold back), E4b (8 cm, "missed by 8 cm"), E5 (flippers fold back).
 - t20 layout, iPhone 16 Pro Max and 13 Mini, both ways: `overlaps:[]` and `raceHud:{hud:[],offscreen:[]}` (whole HUD with a race and a message).
 - t48 sill hits and topple: stack drop heavy 1; sill 1 leg ≈ 0.83, no topple; sill full (9 s window) topples; the angle grows and `over:true` by t14.
-- t56 stand cycles (dis, dis fast, tier, liftEarly, load): lashers `ready` when the box lands, lw 0, clear ≈ 10 s; `fast` (box on the stand under 1 s after locking) gives "still on their way" and lw ≈ 2.4; lifting early gives STOP and unsafe 1; load ends with cones 1111.
+- t56 stand cycles (dis, tier, liftEarly, load): st0 `in`, `coming` on landing, lw 3-15 s; lifting during work gives STOP and unsafe 1; load ends with cones 1111. `moods` ≈ 72/20/8 %, `race same [true,true]`, `late note` names who is in the hut, `waits` mostly 3-5 s with some 7-15.
 - t58 sticks: every case ends `h 0.00, on false`; cdp released 0.
-- t60 damage report: dmg 0/1/2 gives reports 0/1/1 and clear at ≈ 10/21/24 s; knock [0,1,2].
+- t60 damage report: dmg 0/1/2 gives reports 0/1/1 and clear at ≈ 13-18 / 24 / 28 s (lasher delays vary); knock [0,1,2].
 
 ## Keeping these docs (same commit as the change)
 - `CHANGELOG.md`: one line under today's date, newest first: `vN · what the player gets (identifiers touched)`, or `docs` instead of `vN` when nothing was built.
