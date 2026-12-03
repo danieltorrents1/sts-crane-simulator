@@ -10,4 +10,4 @@ index.html alone also works if your host takes a single file, but without the ic
 
 Sound starts with your first touch. If you hear nothing, the iPhone is in Silent mode: turn Silent off (Action button or Control Centre) and use the volume buttons.
 
-LAN race: both phones on the same Wi-Fi or one phone's Personal Hotspot (no internet needed). Menu > Host a race on one, Menu > Join a race on the other, and scan each other's QR code. Allow the camera when asked.
+LAN race: both phones on the same Wi-Fi or one phone's Personal Hotspot (no internet needed). Menu > Host a race on one, Menu > Join a race on the other, and scan each other's QR code. Allow the camera when asked. If the other crane goes over, your view swings round to watch it come down.
