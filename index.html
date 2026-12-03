@@ -469,17 +469,153 @@ function impact(o,v,dir){
 const shake=k=>{S.dmg.shake=Math.max(S.dmg.shake,k)};
 /* the crane goes over: it pivots on the rail on the side it falls to, slowly at first, faster as it goes, until the boom
    (waterside) or the backreach (landside) hits; then it settles and the session is over */
+/* A crane failing, worked out properly in its own plane (x across the quay, y up). Three rigid pieces: the frame above the
+   lower legs (upper legs, sill and portal beams, girders, A-frame, machinery house) and the boom in two halves, pinned at
+   the boom hinge and at mid-span and held up by the forestays. The lower legs are struts standing on the rails: they push
+   but can't pull (the bogies just sit on the rail), they are stiff in the sill-beam joint until it yields, and the damaged
+   pair buckles: it gives, holds for a moment, then folds. Steel landing on concrete or boxes: no bounce, lots of friction.
+   Fixed 1 kHz steps, so both phones work out the same fall. d: +1 the waterside legs went, -1 the landside. */
+const WK_K=12,WK_HY=TY+1;
+function wreck(d,lean,floor,wet,spr){
+  const H=0.001,K=WK_K,HY=WK_HY,gr=9.81,EV=[];let t=0,live=false,acc=0,calm=0,done=false;
+  const ev=(k,x,y,e,o)=>EV.push(Object.assign({k,x,y,e:e||0,t},o||{}));
+  const mkB=(n,m,I,cx,cy,pts)=>({n,m,I,cx,cy,x:cx,y:cy,a:0,vx:0,vy:0,w:0,fx:0,fy:0,t:0,c:1,s:0,pts,tc:pts.map(()=>0),tw:pts.map(()=>0),lh:-9,lE:0,cc:2*Math.sqrt(4e5*m/6)});
+  const U=mkB('U',900,435600,-24,40,[[0,K,1.6],[-30.5,K,1.6],[-62.5,HY-1.5,0],[-62.5,HY+1.5,0],[-59.5,HY+1.5,0],[-44.5,HY+1.5,0],[-59.5,HY+6.5,0],[-44.5,HY+6.5,0],
+    [-15,TY+29,0],[-15,TY+27,0],[-40,HY-1.5,0],[-20,HY-1.5,0],[0,HY-1.5,0],[-40,HY+1.5,0],[-20,HY+1.5,0],[3,HY+1.5,0],[0,K+13,0],[0,K+26,0],[-30.5,K+13,0],[-30.5,K+26,0],[-7.5,TY+15,0],[-23,TY+15,0]]);
+  const B1=mkB('B1',140,22600,25,HY,[3,14,25,36,47].flatMap(x=>[[x,HY-1.5,0],[x,HY+1.5,0]]));
+  const B2=mkB('B2',80,4340,59.75,HY,[47,55,63,72.5].flatMap(x=>[[x,HY-1.5,0],[x,HY+1.5,0]]));
+  const BS=[U,B1,B2];
+  if(lean){const px=d>0?0:-30.5,c=Math.cos(-d*lean),s=Math.sin(-d*lean);for(const b of BS){const rx=b.x-px,ry=b.y;b.x=px+c*rx-s*ry;b.y=s*rx+c*ry;b.a=-d*lean}}
+  const P={x:0,y:0};
+  const trig=()=>{for(const b of BS){b.c=Math.cos(b.a);b.s=Math.sin(b.a)}};
+  function wp(b,lx,ly,o=P){const rx=lx-b.cx,ry=ly-b.cy;o.x=b.x+b.c*rx-b.s*ry;o.y=b.y+b.s*rx+b.c*ry;return o}
+  function F(b,X,Y,fx,fy){b.fx+=fx;b.fy+=fy;b.t+=(X-b.x)*fy-(Y-b.y)*fx}
+  trig();
+  /* lower legs */
+  const LG=[0,-30.5].map((x,i)=>({x,i,L0:0,Lr:0,th0:0,Fs:0,Fa:0,e:0,dm:i===(d>0?0:1),hold:null,gone:false,lift:false}));
+  for(const L of LG){wp(U,L.x,K);L.L0=L.Lr=Math.hypot(P.x-L.x,P.y);L.th0=Math.atan2(-(P.x-L.x),P.y)-U.a}
+  const KA=4e6,CA=6e4,KR=2e7,CR=4e6,MP=25000;
+  function cap(L){if(!L.dm)return 2.5*L.Fs*Math.exp(-L.e/3);
+    if(L.hold==null){if(L.e<0.45)return 0.5*L.Fs;L.hold=t}
+    const k=t-L.hold;if(k>0.9&&!L.went){L.went=true;wp(U,L.x,K);ev('give',P.x,P.y,1)}
+    return Math.max(0.02,k<0.9?1.03:1.03*Math.exp(-(k-0.9)/0.5))*L.Fs*Math.exp(-(L.e-0.45)/1.5)}
+  const mp=L=>L.dm?MP*Math.exp(-L.e/0.4):2.4*MP;
+  function legs(){for(const L of LG){if(L.gone)continue;
+    wp(U,L.x,K);const X=P.x,Y=P.y,rx=X-L.x,ry=Y,l=Math.max(1,Math.hypot(rx,ry)),ux=rx/l,uy=ry/l;
+    const vx=U.vx-U.w*(Y-U.y),vy=U.vy+U.w*(X-U.x);
+    let Fa=KA*(L.L0-l)-CA*(vx*ux+vy*uy);
+    if(Fa<0){Fa=0;if(live&&l>L.L0+0.4){L.gone=true;L.lift=true;U.pts.push([L.x+Math.sin(L.th0)*(L.Lr-L.e),K-Math.cos(L.th0)*(L.Lr-L.e),0]);U.tc.push(0);U.tw.push(0);ev('lift',L.x,0,1);continue}}
+    if(live){const c=cap(L);if(Fa>c){Fa=c;L.L0=Math.min(L.L0,l+c/KA)}}
+    L.e=Math.max(0,L.Lr-L.L0);L.Fa=Fa;
+    if(L.e>8.5){L.gone=true;continue}
+    const lam=Math.atan2(-ux,uy),dl=(rx*vy-ry*vx)/(l*l);let tq=KR*(lam-U.a-L.th0)+CR*(dl-U.w);
+    if(live){const m=mp(L);if(Math.abs(tq)>m){const sg=Math.sign(tq);tq=sg*m;L.th0=lam-U.a-sg*m/KR}}
+    const f=-tq/l;F(U,X,Y,Fa*ux-f*uy,Fa*uy+f*ux);U.t+=tq}}
+  /* boom hinge (with a stop: the boom can't fold up past the A-frame) and the mid-span joint, which bends once overloaded */
+  const KP=4e6,CP=6e3,KK=5e6,CK=4e5,MK=30000;let k0=B1.a-B2.a,kinked=false;
+  function pin(b1,b2,lx,ly){wp(b1,lx,ly);const X1=P.x,Y1=P.y;wp(b2,lx,ly);const X2=P.x,Y2=P.y;
+    const fx=KP*(X1-X2)+CP*((b1.vx-b1.w*(Y1-b1.y))-(b2.vx-b2.w*(Y2-b2.y))),fy=KP*(Y1-Y2)+CP*((b1.vy+b1.w*(X1-b1.x))-(b2.vy+b2.w*(X2-b2.x)));
+    F(b2,X2,Y2,fx,fy);F(b1,X1,Y1,-fx,-fy)}
+  function joints(){pin(U,B1,3,HY);pin(B1,B2,47,HY);
+    const up=B1.a-U.a-0.3;if(up>0){const tq=-4e7*up-2e6*(B1.w-U.w);B1.t+=tq;U.t-=tq}
+    let tq=KK*(B1.a-B2.a-k0)+CK*(B1.w-B2.w);if(live&&Math.abs(tq)>MK){const sg=Math.sign(tq);tq=sg*MK;k0=B1.a-B2.a-sg*MK/KK;
+      if(!kinked&&Math.abs(B1.a-B2.a)>0.05){kinked=true;wp(B1,47,HY);ev('kink',P.x,P.y,1)}}
+    B2.t+=tq;B1.t-=tq}
+  /* forestays: ties, tension only; overload one and it parts */
+  const ST=[{b:B1,ax:-12,ay:TY+26,bx:40,by:TY+2.5},{b:B2,ax:-12,ay:TY+26,bx:65,by:TY+2.5}];
+  for(const s of ST){wp(U,s.ax,s.ay);const x1=P.x,y1=P.y;wp(s.b,s.bx,s.by);s.L0=Math.hypot(x1-P.x,y1-P.y);s.T=0;s.Tb=1e12;s.br=false}
+  const KS=2e6,CS=2e4;
+  function stays(){for(const s of ST){if(s.br)continue;wp(U,s.ax,s.ay);const X1=P.x,Y1=P.y;wp(s.b,s.bx,s.by);const X2=P.x,Y2=P.y,b=s.b;
+    const dx=X1-X2,dy=Y1-Y2,l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l;
+    const dv=((U.vx-U.w*(Y1-U.y))-(b.vx-b.w*(Y2-b.y)))*ux+((U.vy+U.w*(X1-U.x))-(b.vy+b.w*(X2-b.x)))*uy;
+    let T=KS*(l-s.L0)+CS*dv;if(T<0)T=0;s.T=T;s.Tf=(s.Tf||T)+(T-(s.Tf||T))*H/0.2;if(live&&s.Tf>s.Tb){s.br=true;s.bt=t;ev('stay',X2,Y2,1);continue}
+    F(b,X2,Y2,T*ux,T*uy);F(U,X1,Y1,-T*ux,-T*uy)}}
+  /* the ground: quay, deck and stacks, the sea */
+  const KC=4e5,KR2=6e4,MU=0.6,CF=2e5;
+  function contacts(){for(const b of BS){const n=b.pts.length;for(let i=0;i<n;i++){const q=b.pts[i];wp(b,q[0],q[1]);const X=P.x,Y=P.y;
+    const vx=b.vx-b.w*(Y-b.y),vy=b.vy+b.w*(X-b.x);
+    if(wet(X)&&Y<-2){F(b,X,Y,-250*vx,-250*vy+60);if(!b.tw[i]){b.tw[i]=1;if(vy<-1)ev('splash',X,-2,0.5*b.m/n*vy*vy,{b:b.n})}}
+    const fl=floor(X)+q[2];
+    if(Y<fl){const rb=q[2]>0,dl=Math.min(fl-Y,rb?1.2:0.6);let N=(rb?KR2:KC)*dl-(rb?0.35:1)*b.cc*vy;if(N<0)N=0;const ft=-Math.max(-MU*N,Math.min(MU*N,CF*vx));F(b,X,Y,ft,N);
+      if(!b.tc[i]){b.tc[i]=1;if(vy<-1.2){const E=0.5*b.m/Math.sqrt(n)*vy*vy;if(t-b.lh>0.3||E>2*b.lE){b.lh=t;b.lE=E;ev('hit',X,fl,E,{b:b.n,on:wet(X)?'sea':floor(X)>DECK+0.5?'box':X>3?'deck':'quay'})}}}}
+    else if(Y>fl+0.4)b.tc[i]=0}}}
+  function integ(){for(const b of BS){b.vx+=b.fx/b.m*H;b.vy+=(b.fy/b.m-gr)*H;b.w+=b.t/b.I*H;b.x+=b.vx*H;b.y+=b.vy*H;b.a+=b.w*H;b.fx=b.fy=b.t=0}}
+  /* the spreader on its ropes: a weight on a string hung from the trolley, which rides whichever piece it is on */
+  const sb=spr.X<=3?U:spr.X<=47?B1:B2,S={x:spr.x,y:spr.y,vx:0,vy:0,ld:spr.ld,b:sb,X:spr.X,L:0,rest:false,slack:false};
+  wp(sb,S.X,TY-0.4);S.L=Math.max(1,Math.hypot(P.x-S.x,P.y-(S.y+0.5)));
+  function spreader(){wp(S.b,S.X,TY-0.4);const tx=P.x,ty=P.y;S.vy-=gr*H;if(wet(S.x)&&S.y<-2){S.vx*=0.97;S.vy*=0.97}
+    S.x+=S.vx*H;S.y+=S.vy*H;
+    const dx=S.x-tx,dy=S.y+0.5-ty,l=Math.hypot(dx,dy);S.slack=l<S.L-0.05;
+    if(l>S.L){const ux=dx/l,uy=dy/l;S.x=tx+ux*S.L;S.y=ty+uy*S.L-0.5;const vr=S.vx*ux+S.vy*uy;if(vr>0){S.vx-=vr*ux;S.vy-=vr*uy}}
+    const fl=floor(S.x)+(S.ld?TIER:0);if(S.y<fl){if(S.vy<-2.5)ev('drop',S.x,fl,S.vy*S.vy*(S.ld?16:5),{on:floor(S.x)>DECK+0.5?'box':'quay'});S.y=fl;S.vy=Math.max(0,S.vy);S.vx*=0.9}}
+  function step(){trig();legs();joints();stays();contacts();integ();spreader();t+=H}
+  /* let it take its own weight, note what each part carries, then the damaged legs go */
+  for(let i=0;i<1200;i++)step();
+  t=0;for(const b of BS){b.vx=b.vy=b.w=0}for(const L of LG)L.Fs=Math.max(L.Fa,1000);for(const s of ST)s.Tb=4*Math.max(s.T,300);
+  EV.length=0;live=true;trig();wp(U,LG[d>0?0:1].x,K);ev('buckle',P.x,P.y,1);
+  const KE=()=>BS.reduce((a,b)=>a+0.5*b.m*(b.vx*b.vx+b.vy*b.vy)+0.5*b.I*b.w*b.w,0);
+  return{d,U,B1,B2,legs:LG,stays:ST,spr:S,EV,get t(){return t},get done(){return done},get kink(){return B1.a-B2.a},
+    step(dt){if(done)return;acc+=Math.min(dt,0.25);while(acc>=H){acc-=H;step()}trig();if(KE()<4&&t>2.5){calm+=dt;if(calm>1.5)done=true}else calm=0},
+    wp:(b,lx,ly)=>wp(b,lx,ly,{x:0,y:0}),
+    body:X=>X<=3?U:X<=47?B1:B2,
+    /* M: the piece's transform for three.js (geometry built where it stands upright) */
+    mat(b,M){const tx=b.x-b.c*b.cx+b.s*b.cy,ty=b.y-b.s*b.cx-b.c*b.cy;M.set(b.c,-b.s,0,tx,b.s,b.c,0,ty,0,0,1,0,0,0,0,1);return M},
+    /* a lower leg: two 6 m halves from the rail to the frame, kinked where it buckled; or hanging off the frame once lifted */
+    leg(L,M0,M1){wp(U,L.x,K);const cx=P.x,cy=P.y;let bx=L.x,by=0;
+      if(L.lift){const a=U.a+L.th0,len=Math.max(3.5,L.Lr-L.e);bx=cx+Math.sin(a)*len;by=cy-Math.cos(a)*len}
+      const dx=cx-bx,dy=cy-by,l=Math.max(0.5,Math.hypot(dx,dy)),ux=dx/l,uy=dy/l,h=L.Lr/2;let kx=bx+ux*h,ky=by+uy*h;
+      if(l<2*h){const b2=Math.sqrt(h*h-l*l/4),sx=-uy*(-uy*d>=0?1:-1),sy=ux*(-uy*d>=0?1:-1);kx=bx+dx/2+sx*b2;ky=by+dy/2+sy*b2}
+      const seg=(M,x0,y0,x1,y1)=>{const a=Math.atan2(-(x1-x0),y1-y0),c=Math.cos(a),s=Math.sin(a);M.set(c,-s,0,x0,s,c,0,y0,0,0,1,0,0,0,0,1)};
+      seg(M0,bx,by,kx,ky);seg(M1,kx,ky,l<2*h?cx:bx+ux*2*h,l<2*h?cy:by+uy*2*h)},
+    /* a forestay as a polyline: straight when taut, sagging when slack, two dangling ends once parted */
+    stay(s,out,o){wp(U,s.ax,s.ay);const x1=P.x,y1=P.y;wp(s.b,s.bx,s.by);const x2=P.x,y2=P.y;const N=8;
+      if(!s.br){const l=Math.hypot(x2-x1,y2-y1),sag=l<s.L0?Math.sqrt(s.L0*s.L0-l*l)/2:0;
+        for(let i=0;i<=N;i++){const f=i/N;out[o++]=x1+(x2-x1)*f;out[o++]=Math.max(floor(x1+(x2-x1)*f)+0.2,y1+(y2-y1)*f-4*sag*f*(1-f))}}
+      else{const L=s.L0*0.48,k=Math.min(1,(t-s.bt)/1.2);
+        for(let i=0;i<=N;i++){const e=i<=N/2,f=e?i/(N/2):(N-i)/(N/2),ax=e?x1:x2,ay=e?y1:y2,bx=e?x2:x1,by=e?y2:y1,tx=ax+(bx-ax)*f*0.5*(1-k)+(e?1:-1)*0.6*f*k,ty=ay+(by-ay)*f*0.5*(1-k)-L*f*k;
+          out[o++]=tx;out[o++]=Math.max(floor(tx)+0.2,ty)}}
+      return o}};
+}
+
+/* the ground under a crane, across the quay: the quay, the sea off the quay edge and past the ship, the ship's deck and the
+   stacks on it (rows: the bay's stacks). Edges are steep ramps, not cliffs, so steel sliding into a stack is pushed up it. */
+function wkFloor(rows){const N=360,tb=new Float32Array(N+1),h=x=>x<3?0:(x<4||x>56)?-15:DECK+(rows||[]).reduce((m,r)=>Math.abs(r.x-x)<1.25?Math.max(m,r.n):m,0)*TIER;
+  for(let i=0;i<=N;i++){const x=-10+i*0.25;let m=-99;for(let j=-24;j<=24;j++){const v=h(x+j*0.25)-Math.abs(j*0.25)*2.5;if(v>m)m=v}tb[i]=m}
+  return x=>x<-10||x>80?(x>56?-15:0):tb[Math.round((x+10)*4)]}
+const wkWet=x=>x>=3&&(x<4||x>56);
+
+/* the forestays as line segments for three.js (both sides of the boom), straight where nothing has happened */
+const WK_SA=[-12,TY+26],WK_SB=[[40,TY+2.5],[65,TY+2.5]],_s2=new Float32Array(18);
+function stayLines(W,z0,arr){let o=0;
+  for(let j=0;j<2;j++){let br=false;
+    if(W){W.stay(W.stays[j],_s2,0);br=W.stays[j].br}else for(let i=0;i<=8;i++){const f=i/8;_s2[2*i]=WK_SA[0]+(WK_SB[j][0]-WK_SA[0])*f;_s2[2*i+1]=WK_SA[1]+(WK_SB[j][1]-WK_SA[1])*f}
+    for(const dz of [-7.5,7.5])for(let i=0;i<8;i++){const b=br&&i===4?4:i+1;arr[o++]=_s2[2*i];arr[o++]=_s2[2*i+1];arr[o++]=z0+dz;arr[o++]=_s2[2*b];arr[o++]=_s2[2*b+1];arr[o++]=z0+dz}}}
+/* what a crane coming down sounds like, from the cab or from 70 m off (late and duller) */
+const WSL={};
+function wreckSnd(e,L,far){const f=far?(k,...a)=>SND.far(k,L,...a):(k,...a)=>SND.ev(k,...a),now_=performance.now()/1000;
+  const gap=k=>{if(now_-(WSL[k]||-9)<0.25)return false;WSL[k]=now_;return true};
+  switch(e.k){
+    case 'buckle':f('bang',1);f('creak');break;
+    case 'give':f('bang',0.8);f('groan');break;
+    case 'lift':if(gap('lift'))f('bang',0.45);break;
+    case 'hit':{const k=Math.min(1.3,Math.sqrt(e.e/6000));if(k<0.12||!gap('hit'+e.b))break;
+      if(e.on==='sea')f('splash',k);else if(e.on==='box')f('crunch',k);else f('impact',k);
+      if(far)setTimeout(()=>shake(Math.min(0.45,k*0.35)),L*1000);else shake(Math.min(1.8,0.4+k));break}
+    case 'splash':if(gap('splash'))f('splash',Math.min(1.2,Math.sqrt(e.e/3000)));break;
+    case 'stay':f('twang');break;
+    case 'kink':f('groan');break;
+    case 'drop':if(gap('drop'))f(e.on==='box'?'crunch':'thud',Math.min(1,Math.sqrt(e.e/600)));break}}
 function topple(dir,why){
-  const D=S.dmg;D.top={a:0,w:0,d:dir,ac:dir>0?0.58:1.06,k:0,crash:null,shown:false,why};
-  S.V=0;S.hv=0;SND.ev('alarm');SND.ev('creak');note(why,'bad',8000);shake(0.8);
+  const D=S.dmg,p=sp(),lean=0.012*Math.min(1,D.leg);
+  D.top={W:wreck(dir>0?1:-1,lean,wkFloor(S.rows),wkWet,{X:S.X,x:p.x,y:p.y,ld:S.laden}),d:dir,k:0,crash:null,shown:false,why};
+  S.V=0;S.hv=0;SND.ev('alarm');note(why,'bad',8000);shake(0.5);
   if(brk&&G){G.smk.M.want=false}
   if(typeof NET!=='undefined')NET.out(why);
 }
 function toppleStep(dt){
-  const T=S.dmg.top;T.k+=dt;
-  if(T.crash==null){T.w+=0.7*(T.a+0.04)*dt;T.a+=T.w*dt;if(T.a>=T.ac){T.a=T.ac;T.w=-0.12*T.w;T.crash=T.k;shake(1.8);SND.ev('crash');if(G){G.tilt(T.a,T.d);if(G.scn.crashFx(G.TOP.matrix,T.d>0))SND.ev('splash',1)}}}
-  else{T.w+=(-30*(T.a-T.ac)-5*T.w)*dt;T.a=Math.min(T.ac,T.a+T.w*dt)}
-  if(T.crash!=null&&T.k-T.crash>2.8&&!T.shown){T.shown=true;crashCard()}
+  const T=S.dmg.top,W=T.W;T.k+=dt;W.step(dt);
+  while(W.EV.length){const e=W.EV.shift();wreckSnd(e,0,false);if(G)G.scn.fxEv(e,0);if(e.k==='hit'&&T.crash==null&&e.e>1500)T.crash=T.k}
+  if(!T.shown&&(W.done||T.crash!=null&&T.k-T.crash>6||T.k>20)){T.shown=true;crashCard()}
 }
 function crashCard(){
   const D=S.dmg;$('overT').textContent='Crane down';$('overW').textContent=D.top.why;
@@ -722,15 +858,21 @@ function init3d(){
   const posts=[];[-6.5,6.5,-19.5,19.5].forEach(z=>{for(let x=5.9;x<55;x+=2.55)posts.push([x,DECK+2.6,z]);add(ST,49,0.2,0.2,30,DECK+5.1,z,'#8b939b');add(ST,49,0.2,0.2,30,DECK+2.6,z,'#8b939b')});
   inst(ST,geo(0.18,5.2,0.18),mat('#8b939b'),posts);
   const wh='#e9edf0';
-  [0,-30.5].forEach(x=>{[-9.8,9.8].forEach(z=>add(CRN,1.6,TY-1,1.6,x,(TY-1)/2,z,wh));add(CRN,1.8,2.5,21.2,x,SILL-1.25,0,'#cdd4da')});
+  /* in the pieces it would come apart in if it went over: CRN the frame above the lower legs, the boom in two halves, the
+     lower legs in 6 m halves, the forestays */
+  const CB1=new T3.Group(),CB2=new T3.Group(),LX=[0,-30.5],CLG=LX.map(x=>[0,6].map(y=>{const g=new T3.Group();[-9.8,9.8].forEach(z=>add(g,1.6,6,1.6,0,3,z,wh));g.position.set(x,y,0);return g}));
+  LX.forEach(x=>{[-9.8,9.8].forEach(z=>add(CRN,1.6,TY-1-WK_K,1.6,x,(TY-1+WK_K)/2,z,wh));add(CRN,1.8,2.5,21.2,x,SILL-1.25,0,'#cdd4da')});
   [-9.8,9.8].forEach(z=>add(CRN,30.5,0.9,0.9,-15.25,16.2,z,wh));
-  [-7.5,7.5].forEach(z=>add(CRN,135,3,1.4,5,TY+1,z,wh));
+  [-7.5,7.5].forEach(z=>{add(CRN,65.5,3,1.4,-29.75,TY+1,z,wh);add(CB1,44,3,1.4,25,TY+1,z,wh);add(CB2,25.5,3,1.4,59.75,TY+1,z,wh)});
   add(CRN,15,5,17,-52,TY+5,0,'#d3d9de');
-  [61.4,65.8,70.2].forEach(x=>[-7.5,7.5].forEach(z=>add(CRN,2.4,3.08,1.48,x,TY+1,z,'#c8412f')));
-  const stay=[];[-7.5,7.5].forEach(z=>stay.push(-15,TY+28,z,0,TY+2.5,z,-15,TY+28,z,-30.5,TY+2.5,z,-12,TY+26,z,40,TY+2.5,z,-12,TY+26,z,65,TY+2.5,z));
+  [61.4,65.8,70.2].forEach(x=>[-7.5,7.5].forEach(z=>add(CB2,2.4,3.08,1.48,x,TY+1,z,'#c8412f')));
+  const stay=[];[-7.5,7.5].forEach(z=>stay.push(-15,TY+28,z,0,TY+2.5,z,-15,TY+28,z,-30.5,TY+2.5,z));
   const sg=new T3.BufferGeometry();sg.setAttribute('position',new T3.Float32BufferAttribute(stay,3));CRN.add(new T3.LineSegments(sg,new T3.LineBasicMaterial({color:'#e9edf0'})));
-  ST.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});ST.updateMatrixWorld(true);CRN.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});
-  const bay=new T3.Group(),laneG=new T3.Group(),scG=new T3.Group(),trol=new T3.Group(),cab=new T3.Group(),spr=new T3.Group();TOP.add(CRN,trol,spr);sc.add(bay,laneG,scG,TOP);trol.add(cab);
+  const cstP=new Float32Array(192),cstG=new T3.BufferGeometry();cstG.setAttribute('position',new T3.BufferAttribute(cstP,3));stayLines(null,0,cstP);
+  const cstL=new T3.LineSegments(cstG,new T3.LineBasicMaterial({color:'#e9edf0'}));cstL.frustumCulled=false;
+  const PARTS=[CB1,CB2,cstL,...CLG.flat()];
+  ST.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});ST.updateMatrixWorld(true);CRN.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});PARTS.forEach(g=>g.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false}));
+  const bay=new T3.Group(),laneG=new T3.Group(),scG=new T3.Group(),trol=new T3.Group(),cab=new T3.Group(),spr=new T3.Group();TOP.add(CRN,trol,spr,...PARTS);sc.add(bay,laneG,scG,TOP);trol.add(cab);
   add(trol,6,2.6,14.4,0,TY+0.9,0,'#f3f5f7');
   const bar='#1c232a';
   [-0.95,0.95].forEach(z=>{add(cab,2.1,0.07,0.07,0.6,-1.25,z,bar,false);add(cab,0.07,2.4,0.07,1.65,-0.05,z,bar,false);add(cab,0.07,2.4,0.07,-0.45,-0.05,z,bar,false)});
@@ -770,6 +912,18 @@ function init3d(){
   function tilt(a,d){const k=a.toFixed(5)+'|'+d;if(k===tKey)return;tKey=k;const px=d>0?0:-30.5;TQ.setFromAxisAngle(TZ,-d*a);
     TOP.matrix.makeTranslation(px,0,0).multiply(TA.makeRotationFromQuaternion(TQ)).multiply(TB.makeTranslation(-px,0,0));TOP.matrixWorldNeedsUpdate=true}
   const tiltCam=c=>{c.position.applyMatrix4(TOP.matrix);c.quaternion.premultiply(TQ)};
+  /* our crane coming down: pose its pieces from the wreck, hang the trolley on whatever piece it is on, and hand back the
+     transform of that piece for the camera (null puts everything back) */
+  const WM=new T3.Matrix4(),WM2=new T3.Matrix4(),WQ=new T3.Quaternion();let wOn=false;
+  function wreckPose(W){
+    if(!W){if(wOn){wOn=false;[CRN,CB1,CB2].forEach(g=>{g.matrix.identity();g.matrixWorldNeedsUpdate=true});
+        CLG.forEach((p,i)=>p.forEach((g,j)=>{g.matrix.makeTranslation(LX[i],6*j,0);g.matrixWorldNeedsUpdate=true}));stayLines(null,0,cstP);cstG.attributes.position.needsUpdate=true;trol.matrixAutoUpdate=true}return null}
+    wOn=true;[W.U,W.B1,W.B2].forEach((b,i)=>{const g=[CRN,CB1,CB2][i];W.mat(b,g.matrix);g.matrixWorldNeedsUpdate=true});
+    W.legs.forEach((L,i)=>{W.leg(L,CLG[i][0].matrix,CLG[i][1].matrix);CLG[i].forEach(g=>g.matrixWorldNeedsUpdate=true)});
+    stayLines(W,0,cstP);cstG.attributes.position.needsUpdate=true;
+    const b=W.body(S.X);W.mat(b,WM);trol.matrixAutoUpdate=false;trol.matrix.copy(WM).multiply(WM2.makeTranslation(S.X,0,0));trol.matrixWorldNeedsUpdate=true;
+    return WM}
+  const camM=(c,M)=>{c.position.applyMatrix4(M);WQ.setFromRotationMatrix(M);c.quaternion.premultiply(WQ)};
   const tgt=new T3.Group();sc.add(tgt);
   /* target: thin yellow corner marks on the target's top edges, so the box and its corner castings stay in view */
   {const tm=new T3.MeshBasicMaterial({color:'#ffc928'});
@@ -898,17 +1052,17 @@ function init3d(){
 
     /* quay cranes along the berth, same structure as ours: white, with red and white bands on the boom and the A-frame */
     const WH='#e9edf0',W2='#cfd6dc',RD='#c8412f',DK='#3c4147',GL='#2e3b46',YS='#f0b81c',ropeL=[];
-    function crane(b,x0,z0,sx,ang,tx,sy,bb){
-      const X=x=>x0+sx*x;
-      [0,-30.5].forEach(x=>{[-9.8,9.8].forEach(dz=>{box(b,1.6,TY-1,1.6,X(x),(TY-1)/2,z0+dz,WH,{sk:8});box(b,2,1.3,4.6,X(x),0.65,z0+dz,DK,{sk:8})});
+    function crane(b,x0,z0,sx,ang,tx,sy,P){
+      const X=x=>x0+sx*x,K=P?WK_K:0;
+      [0,-30.5].forEach(x=>{[-9.8,9.8].forEach(dz=>{box(b,1.6,TY-1-K,1.6,X(x),(TY-1+K)/2,z0+dz,WH,{sk:8});if(!P)box(b,2,1.3,4.6,X(x),0.65,z0+dz,DK,{sk:8})});
         box(b,1.8,2.5,21.2,X(x),SILL-1.25,z0,W2);box(b,1.5,1.5,21.2,X(x),TY-0.75,z0,WH)});
       [-9.8,9.8].forEach(dz=>box(b,30.5,0.9,0.9,X(-15.25),16.2,z0+dz,WH));
       const c=Math.cos(ang),s=Math.sin(ang),hy=TY+1,bp=k=>[X(3+c*k),hy+s*k];
       [-7.5,7.5].forEach(dz=>{const z=z0+dz;let p,q;
         box(b,65.5,3,1.4,X(-29.75),hy,z,WH);
-        [[0,55,WH],[55,57.4,RD],[57.4,59.8,WH],[59.8,62.2,RD],[62.2,64.6,WH],[64.6,67,RD],[67,69.5,WH]].forEach(([k0,k1,col])=>{p=bp(k0);q=bp(k1);beam(bb||b,p[0],p[1],z,q[0],q[1],z,3,1.4,col)});
+        (P?[[0,44,WH],[44,55,WH]]:[[0,55,WH]]).concat([[55,57.4,RD],[57.4,59.8,WH],[59.8,62.2,RD],[62.2,64.6,WH],[64.6,67,RD],[67,69.5,WH]]).forEach(([k0,k1,col])=>{p=bp(k0);q=bp(k1);beam(P?(k1<=44.01?P.b1:P.b2):b,p[0],p[1],z,q[0],q[1],z,3,1.4,col)});
         [0,-30.5].forEach(x=>{const f=k=>[X(x)+(X(-15)-X(x))*k,TY+2.5+25.5*k];[[0,0.72,WH],[0.72,0.86,RD],[0.86,1,WH]].forEach(([k0,k1,col])=>{p=f(k0);q=f(k1);beam(b,p[0],p[1],z,q[0],q[1],z,1.2,1.2,col)})});
-        [37,62].forEach(k=>{q=bp(k);beam(bb||b,X(-12),TY+26,z,q[0],q[1]+1.5,z,0.45,0.45,W2)});
+        if(!P)[37,62].forEach(k=>{q=bp(k);beam(b,X(-12),TY+26,z,q[0],q[1]+1.5,z,0.45,0.45,W2)});
         beam(b,X(-15),TY+28,z,X(-58),TY+2.5,z,0.45,0.45,W2)});
       box(b,1.5,1.5,13.6,X(-15),TY+28,z0,RD);box(b,15,5,17,X(-52),TY+5,z0,W2);box(b,15.2,0.4,17.2,X(-52),TY+7.7,z0,'#aab3ba');
       if(tx!=null){box(b,6,2.6,14.4,X(tx),TY+0.9,z0,'#f3f5f7');box(b,2.1,2.4,1.97,X(tx-1.9),TY-4.65,z0,GL);
@@ -975,9 +1129,14 @@ function init3d(){
     /* the crane next door (bay 65 of our ship) discharging out of the hold onto the quay between its legs */
     const NZ=65,NXS=24.2,NT=54,SLOT=[-4.6,-7.4,-10.2,-13,-15.8,-18.6,-21.4,-24.2];
     const T2=GB();box(T2,6,2.6,14.4,0,TY+0.9,0,'#f3f5f7');box(T2,2.1,2.4,1.97,-1.9,TY-4.65,0,GL);box(T2,1.6,0.8,1.3,0,TY-0.6,0,'#6b7177');
-    const nG=new T3.Group();nG.matrixAutoUpdate=false;sc.add(nG);const NBm=GB();{const NC=GB();crane(NC,0,NZ,1,0,null,undefined,NBm);mk(NC,LV,nG)}
-    /* its boom hangs on its own hinge so it can tear off in a collapse; bIn puts things back in the crane's frame */
-    const bG=new T3.Group();bG.position.set(3,TY+1,NZ);nG.add(bG);const bIn=new T3.Group();bIn.position.set(-3,-(TY+1),-NZ);bG.add(bIn);mk(NBm,LV,bIn);
+    const nG=new T3.Group();nG.matrixAutoUpdate=false;sc.add(nG);
+    /* built in the pieces a collapse would break it into: the frame, the boom halves, the lower legs, the forestays */
+    const NU=GB(),NP={b1:GB(),b2:GB()};crane(NU,0,NZ,1,0,null,undefined,NP);
+    const gP=[NU,NP.b1,NP.b2].map(bd=>{const g=new T3.Group();g.matrixAutoUpdate=false;nG.add(g);mk(bd,LV,g);return g});
+    const LSa=GB(),LSb=GB();[-9.8,9.8].forEach(dz=>{box(LSa,1.6,6,1.6,0,3,NZ+dz,WH,{sk:12});box(LSa,2,1.3,4.6,0,0.65,NZ+dz,DK,{sk:8});box(LSb,1.6,6,1.6,0,3,NZ+dz,WH,{sk:12})});
+    const lgA=mk(LSa,LV,nG),lgB=mk(LSb,LV,nG),legM=[[lgA,lgB],[new T3.Mesh(lgA.geometry,LV),new T3.Mesh(lgB.geometry,LV)]];legM[1].forEach(m=>{m.matrixAutoUpdate=false;nG.add(m)});
+    const stP=new Float32Array(192),stG=new T3.BufferGeometry();stG.setAttribute('position',new T3.BufferAttribute(stP,3));
+    const stL=new T3.LineSegments(stG,new T3.LineBasicMaterial({color:'#d5dbe0'}));stL.frustumCulled=false;nG.add(stL);
     const nTr=mk(T2,LV,nG);nTr.matrixAutoUpdate=true;nTr.position.z=NZ;
     const nS=new T3.Group();nG.add(nS);const T4=GB();box(T4,2.44,0.5,12.1,0,0.25,0,YS);box(T4,2.2,0.6,3.4,0,0.8,0,'#e2a614');mk(T4,LV,nS);
     const nB=new T3.Mesh(BOXG,mat(YC[0],true));nB.position.y=-TIER;nS.add(nB);
@@ -994,7 +1153,7 @@ function init3d(){
       nG.matrix.makeTranslation(px,0,0).multiply(NM.makeRotationFromQuaternion(NQ)).multiply(NM2.makeTranslation(-px,0,0));nG.matrixWorldNeedsUpdate=true}
     function neighbour(dt,T,cam){
       /* LAN race: this is the other phone's crane */
-      if(RM.on||RC){slots.forEach(m=>m.visible=false);if(RC){nTilt(RC.a,RC.d);return}const r=RM.get();if(!r)return;
+      if(RM.on||RW){slots.forEach(m=>m.visible=false);if(RW)return;const r=RM.get();if(!r)return;
         nTr.position.x=r.X;nS.position.set(r.px,r.py,NZ);nB.visible=!!r.ld;if(r.ld&&nB.userData.c!==r.c){nB.userData.c=r.c;nB.material=mat(r.c,true)}
         nRopes(r.X,r.px,r.py);nTilt(r.ta,r.td);NW.cyc=-1;return}
       nTilt(0,1);
@@ -1025,8 +1184,9 @@ function init3d(){
       const g=new T3.Group();g.rotation.order='YXZ';const wl=new T3.Mesh(gW,gm),wr=new T3.Mesh(gW,gm);wl.scale.x=-1;g.add(new T3.Mesh(gB,gm),wl,wr);g.scale.setScalar(1.15);sc.add(g);
       return{g,wl,wr,cx,cy,cz,r,dir,ph:rnd()*6.28,sp:rr(8,11),fp:rnd()*6.28}});
 
-        /* ---- a crane coming down: dust, spray, sparks and flying steel, all in two draw calls ---- */
-    const surf=x=>x<3?0:x<54?DECK:-2; /* quay, ship's deck, water */
+        /* ---- a crane coming down: what it throws up. Concrete dust that rolls out low along the ground and drifts off on the
+       wind, rust and paint off crushed boxes, spray where steel goes into the sea, cladding off the machinery house ---- */
+    const surf=x=>x<3?0:x<56?DECK:-2;
     const pcv=document.createElement('canvas');pcv.width=pcv.height=64;{const x=pcv.getContext('2d');
       for(let i=0;i<16;i++){const cx=32+(Math.random()-.5)*20,cy=32+(Math.random()-.5)*20,r=11+Math.random()*12,g=x.createRadialGradient(cx,cy,0,cx,cy,r);
         g.addColorStop(0,'rgba(255,255,255,.42)');g.addColorStop(.6,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}}
@@ -1042,91 +1202,65 @@ function init3d(){
     const RN=(a,b)=>a+Math.random()*(b-a);
     /* k: d dust, m mist, s spray, k sparks */
     function emit(k,x,y,z,vx,vy,vz,s0,s1,L,c,a,o){const p=FP[fi];fi=(fi+1)%FN;
-      Object.assign(p,{on:true,k,x,y,z,vx,vy,vz,s0,s1,L,c,a,t:0,r:Math.random()*6.28,vr:RN(-0.5,0.5),dr:0.9,gy:0,fi:0.15,fo:0.35},o||{});fxN++}
-    const DUST=[[0.64,0.58,0.5],[0.56,0.5,0.43],[0.72,0.67,0.59],[0.5,0.43,0.36]];
-    function dust(x,y,z,k){const c=DUST[Math.random()*4|0];
-      for(let i=0;i<3;i++)emit('d',x+RN(-2,2),y+RN(0,2),z+RN(-2,2),RN(-8,8)*k,RN(1,6)*k,RN(-8,8)*k,RN(5,9),RN(22,40),RN(7,13),c,RN(0.6,0.9),{dr:1,gy:-0.3})}
-    function spray(x,z,k){const n=Math.ceil(9*Math.min(1.2,k));
-      for(let i=0;i<n;i++){const a=RN(0,6.28),r=RN(0,4),o=RN(2,8);
-        emit('s',x+r*Math.cos(a),-1.5,z+r*Math.sin(a),Math.cos(a)*o,RN(14,30)*k,Math.sin(a)*o,RN(2.5,4),RN(7,12),RN(2,3.4),[0.96,0.98,1],0.95,{dr:0.3,gy:9.81,fi:0.04,fo:0.45})}
-      for(let i=0;i<(k>0.5?2:1);i++)emit('m',x+RN(-5,5),RN(0,4),z+RN(-5,5),RN(-3,3),RN(3,7)*k,RN(-3,3),RN(8,14),RN(30,50)*Math.min(1,k+0.3),RN(5,9),[0.93,0.95,0.97],0.6,{dr:0.8,gy:-0.15,fi:0.3})}
-    function sparks(x,y,z,n){for(let i=0;i<n;i++){const a=RN(0,6.28),b=RN(-0.6,1.2),v=RN(6,20);
-      emit('k',x,y,z,v*Math.cos(a)*Math.cos(b),v*Math.sin(b),v*Math.sin(a)*Math.cos(b),RN(0.35,0.6),0.15,RN(0.5,1.3),[1,RN(0.55,0.8),0.25],1,{dr:0.3,gy:9.81,fi:0.01,fo:0.3})}}
+      Object.assign(p,{on:true,k,x,y,z,vx,vy,vz,s0,s1,L,c,a,t:0,r:Math.random()*6.28,vr:RN(-0.3,0.3),dr:0.9,gy:0,fi:0.15,fo:0.35,wx:0,wz:0},o||{});fxN++}
     function fxStep(dt){if(!fxN)return;let n=0;
       for(let i=0;i<FN;i++){const p=FP[i];if(!p.on)continue;p.t+=dt;if(p.t>=p.L){p.on=false;fA[i]=0;continue}n++;
-        const u=p.t/p.L,dr=Math.exp(-p.dr*dt);p.vx*=dr;p.vz*=dr;p.vy=p.vy*dr-p.gy*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
-        const fl=surf(p.x);
-        if(p.k==='s'||p.k==='k'){if(p.y<fl){if(fl<0||p.k==='k'&&p.t>0.4){p.on=false;fA[i]=0;continue}p.y=fl;p.vy*=-0.25;p.vx*=0.4;p.vz*=0.4}}
-        else if(p.y<fl+0.3*p.s0){p.y=fl+0.3*p.s0;p.vy=Math.max(0,p.vy)}
+        const u=p.t/p.L,dr=Math.exp(-p.dr*dt);p.vx*=dr;p.vz*=dr;p.vy=p.vy*dr-p.gy*dt;p.x+=(p.vx+p.wx)*dt;p.y+=p.vy*dt;p.z+=(p.vz+p.wz)*dt;
+        if(p.k==='s'&&p.y<-2&&p.vy<0){p.on=false;fA[i]=0;continue}
+        if(p.k!=='s'){const fl=surf(p.x);if(p.y<fl+0.25*p.s0){p.y=fl+0.25*p.s0;p.vy=Math.max(0,p.vy)}}
         p.r+=p.vr*dt;fP[i*3]=p.x;fP[i*3+1]=p.y;fP[i*3+2]=p.z;fS[i]=p.s0+(p.s1-p.s0)*(1-(1-u)*(1-u));
         fA[i]=p.a*Math.min(1,p.t/p.fi)*(1-sst(1-p.fo,1,u));fC[i*3]=p.c[0];fC[i*3+1]=p.c[1];fC[i*3+2]=p.c[2];fR[i]=p.r}
       fxN=n;fAt.forEach(b=>b.needsUpdate=true);fxP.visible=n>0}
-    /* torn steel: boxes of all shapes that fly, tumble, bounce on the quay and sink in the water */
-    const DN=110,dbM=new T3.InstancedMesh(new T3.BoxGeometry(1,1,1),new T3.MeshLambertMaterial(),DN);dbM.instanceMatrix.setUsage(T3.DynamicDrawUsage);dbM.frustumCulled=false;dbM.visible=false;sc.add(dbM);
+    const CON=[[0.6,0.58,0.54],[0.54,0.52,0.48],[0.66,0.63,0.58]],RUST=[[0.58,0.47,0.38],[0.5,0.44,0.4]],WD={wx:0.5,wz:-0.9};
+    /* dust along the line where it came down: low, spreading out, thin */
+    function dust(x,y,z0,E,box){const n=Math.max(3,Math.min(22,Math.round(Math.sqrt(E)/7))),sp=1.5+6*Math.min(1,Math.sqrt(E/9000));
+      for(let i=0;i<n;i++){const a=RN(0,6.28),v=RN(0.4,1)*sp;
+        emit('d',x+RN(-3,3),y+RN(0.2,1.2),z0+RN(-10.5,10.5),Math.cos(a)*v,RN(0.15,0.9),Math.sin(a)*v*0.6,RN(4,7),RN(16,32),RN(8,14),(box?RUST:CON)[i%(box?2:3)],RN(0.35,0.55)*(box?0.75:1),
+          Object.assign({dr:0.75,gy:-0.05,fi:0.25,fo:0.7},WD))}}
+    function spray(x,z0,E){const k=Math.min(1.6,Math.sqrt(E/3000)),n=Math.max(3,Math.min(14,Math.round(4+6*k)));
+      for(let i=0;i<n;i++){const a=RN(0,6.28),o=RN(0.5,4);
+        emit('s',x+RN(-2,2),-1.8,z0+RN(-9,9),Math.cos(a)*o,RN(4,13)*k+2,Math.sin(a)*o,RN(1.2,2.4),RN(3.5,7),RN(1.4,2.6),[0.95,0.97,0.99],0.85,{dr:0.3,gy:9.81,fi:0.03,fo:0.4})}
+      if(k>0.4)emit('m',x,0,z0+RN(-6,6),0,RN(1,2.5),0,RN(5,8),RN(16,26)*Math.min(1,k),RN(3.5,6),[0.92,0.94,0.96],0.3*Math.min(1,k),Object.assign({dr:0.8,gy:-0.05,fi:0.3},WD))}
+    /* sheet cladding torn off the machinery house when it hits */
+    const DN=12,dbM=new T3.InstancedMesh(new T3.BoxGeometry(1,1,1),new T3.MeshLambertMaterial({color:'#c3cad0'}),DN);dbM.instanceMatrix.setUsage(T3.DynamicDrawUsage);dbM.frustumCulled=false;dbM.visible=false;sc.add(dbM);
     const DB=Array.from({length:DN},()=>({on:false})),dO=new T3.Object3D();let di=0,dbN=0;
-    {const cl=new T3.Color();for(let i=0;i<DN;i++){cl.set([WH,WH,W2,RD,DK,'#7d8389',WH][i%7]);dbM.setColorAt(i,cl);dO.scale.set(0,0,0);dO.updateMatrix();dbM.setMatrixAt(i,dO.matrix)}}
-    function chunk(x,y,z,k){const d=DB[di];di=(di+1)%DN;const lg=Math.random()<0.3;
-      Object.assign(d,{on:true,x,y,z,vx:RN(-7,7)*k,vy:RN(3,14)*k,vz:RN(-7,7)*k,sx:lg?RN(0.4,0.8):RN(0.5,2.6),sy:RN(0.3,1.4),sz:lg?RN(4,9):RN(0.5,3),
-        rx:RN(0,6),ry:RN(0,6),rz:RN(0,6),wx:RN(-5,5),wy:RN(-5,5),wz:RN(-5,5),sunk:false,rest:false});dbN++;dbM.visible=true}
+    {dO.scale.set(0,0,0);dO.updateMatrix();for(let i=0;i<DN;i++)dbM.setMatrixAt(i,dO.matrix)}
+    function panel(x,y,z){const d=DB[di];di=(di+1)%DN;
+      Object.assign(d,{on:true,x,y,z,vx:RN(-2.5,2.5),vy:RN(0.5,3),vz:RN(-2,2),sx:RN(1.6,3),sy:0.06,sz:RN(1,2.4),rx:RN(-0.4,0.4),ry:RN(0,6),rz:RN(-0.4,0.4),wx:RN(-2,2),wy:RN(-1,1),wz:RN(-2,2),rest:false});dbN++;dbM.visible=true}
     function dbStep(dt){if(!dbN)return;
       for(let i=0;i<DN;i++){const d=DB[i];if(!d.on||d.rest)continue;
-        d.vy-=9.81*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.rx+=d.wx*dt;d.ry+=d.wy*dt;d.rz+=d.wz*dt;const fl=surf(d.x),hh=0.5*Math.min(d.sx,d.sy);
-        if(fl<0){if(d.y<-2&&!d.sunk){d.sunk=true;spray(d.x,d.z,0.35);d.vx*=0.2;d.vz*=0.2;d.vy=Math.max(d.vy,-2);d.wx*=0.2;d.wy*=0.2;d.wz*=0.2}
-          if(d.sunk){d.vy=Math.max(d.vy,-1.5);if(d.y<-8){d.on=false;dO.scale.set(0,0,0);dO.updateMatrix();dbM.setMatrixAt(i,dO.matrix);continue}}}
-        else if(d.y<fl+hh){d.y=fl+hh;if(Math.abs(d.vy)<2){d.rest=true;d.rx=Math.round(d.rx/1.5708)*1.5708;d.rz=Math.round(d.rz/1.5708)*1.5708}
-          d.vy*=-0.3;d.vx*=0.55;d.vz*=0.55;d.wx*=0.5;d.wy*=0.5;d.wz*=0.5}
-        dO.position.set(d.x,d.y,d.z);dO.rotation.set(d.rx,d.ry,d.rz);dO.scale.set(d.sx,d.sy,d.sz);dO.updateMatrix();dbM.setMatrixAt(i,dO.matrix)}
+        /* a sheet falls like a leaf: drag, flutter */
+        d.vy=d.vy-9.81*dt;d.vy*=Math.exp(-0.9*dt);d.vx*=Math.exp(-0.6*dt);d.vz*=Math.exp(-0.6*dt);d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.rx+=d.wx*dt;d.ry+=d.wy*dt;d.rz+=d.wz*dt;
+        const fl=surf(d.x);if(d.y<fl+0.05){if(fl<0){d.on=false;dO.scale.set(0,0,0)}else{d.y=fl+0.05;d.rest=true;d.rx=0;d.rz=0;dO.scale.set(d.sx,d.sy,d.sz)}}else dO.scale.set(d.sx,d.sy,d.sz);
+        dO.position.set(d.x,d.y,d.z);dO.rotation.set(d.rx,d.ry,d.rz);dO.updateMatrix();dbM.setMatrixAt(i,dO.matrix)}
       dbM.instanceMatrix.needsUpdate=true}
-    /* where a crane meets the ground: points on its structure (crane frame, z from its centre line), each throws up dust or
-       spray and bits of steel where it ends up near the quay, the deck or the sea */
-    const SPT=[];for(let x=-58;x<=3;x+=3.5)[-9.8,0,9.8].forEach(z=>SPT.push([x,TY+1,z]));
-    [0,-30.5].forEach(x=>[-9.8,9.8].forEach(z=>{for(let y=1;y<TY;y+=7)SPT.push([x,y,z])}));SPT.push([-15,TY+28,0],[-52,TY+3,-8],[-52,TY+3,8]);
-    const BPT=[];for(let k=2;k<=69.5;k+=3.5)[-7.5,7.5].forEach(z=>BPT.push([3+k,TY+1,z]));
-    const _p=new T3.Vector3();
-    function impactFx(M,z0,pts,reach,k){let n=0,cx=0,cz=0,cn=0;
-      for(const q of pts){_p.set(q[0],q[1],z0+q[2]).applyMatrix4(M);const fl=surf(_p.x),h=_p.y-fl;if(h>reach)continue;
-        const w=k*(1-h/reach*0.6);n++;if(fl<0)spray(_p.x,_p.z,w);else dust(_p.x,Math.max(_p.y,fl),_p.z,w);
-        if(Math.random()<0.5*k)chunk(_p.x,Math.max(_p.y,fl)+1,_p.z,w);cx+=_p.x;cz+=_p.z;cn++}
-      /* and one big rolling cloud over the middle of it */
-      if(cn){cx/=cn;cz/=cn;const wet=surf(cx)<0,fl=Math.max(0,surf(cx));for(let i=0;i<26;i++)emit('d',cx+RN(-18,18),fl+RN(1,8),cz+RN(-16,16),RN(-4,4),RN(2,6),RN(-4,4),RN(10,16),RN(40,64),RN(10,17),wet?[0.9,0.92,0.94]:DUST[i%4],RN(0.5,0.8)*(wet?0.7:1),{dr:0.6,gy:-0.35,fi:0.4})}
-      return cn}
+    function fxEv(e,z0){
+      if(e.k==='hit'){if(e.on==='sea')spray(e.x,z0,e.e);else dust(e.x,e.y,z0,e.e,e.on==='box');
+        if(e.b==='U'&&e.x<-38&&e.e>2500)for(let i=0;i<4;i++)panel(e.x+RN(-4,4),e.y+RN(3,8),z0+RN(-8,8))}
+      else if(e.k==='splash')spray(e.x,z0,e.e);
+      else if(e.k==='drop'&&e.on!=='box')dust(e.x,e.y,z0+RN(-2,2),e.e*2,false)}
 
-    /* the other phone's crane going over, played out here: same fall as your own, then the boom tears off its hinge */
-    let RC=null;
-    const _h=new T3.Vector3(),_t=new T3.Vector3(),_f=new T3.Vector3();
-    const tipFloor=x=>{const f=surf(x);return f<0?-7:f+1.2};
-    function collapse(d,a0){
-      if(d==null){RC=null;bG.rotation.z=0;[nTr,nS,nR].forEach(o=>{if(o.parent!==nG)nG.add(o)});nKey='';
-        FP.forEach(p=>p.on=false);fA.fill(0);fxN=1;fxStep(0);DB.forEach(q=>q.on=false);dbN=0;dbM.visible=false;dO.scale.set(0,0,0);dO.updateMatrix();for(let i=0;i<DN;i++)dbM.setMatrixAt(i,dO.matrix);dbM.instanceMatrix.needsUpdate=true;return}
-      if(RC)return;RC={a:Math.max(0,a0||0),w:0,d:d>0?1:-1,ac:d>0?0.58:1.06,k:0,crash:null,snap:null,ph:0,bw:0,bhit:null,wet:false};rcEv('start')}
-    function hinge(){_h.set(3,TY+1,NZ).applyMatrix4(nG.matrix);return _h}
-    function rcStep(dt){const C2=RC;C2.k+=dt;
-      if(C2.crash==null){C2.w+=0.7*(C2.a+0.04)*dt;C2.a+=C2.w*dt;
-        if(C2.a>=C2.ac){C2.a=C2.ac;C2.w=-0.12*C2.w;C2.crash=C2.k;nTilt(C2.a,C2.d);
-          impactFx(nG.matrix,NZ,SPT,9,1);C2.wet=impactFx(nG.matrix,NZ,BPT,7,1)>0&&C2.d>0;rcEv('crash',C2.wet)}
-        return}
-      C2.w+=(-30*(C2.a-C2.ac)-5*C2.w)*dt;C2.a=Math.min(C2.ac,C2.a+C2.w*dt);
-      /* a beat later the hinge pins shear and the boom comes down on its own */
-      if(C2.snap==null){if(C2.k-C2.crash<(C2.d>0?0.9:0.6))return;C2.snap=C2.k;
-        if(nTr.position.x>3)[nTr,nS,nR].forEach(o=>bIn.add(o));
-        const H=hinge();sparks(H.x,H.y,H.z-7.5,40);sparks(H.x,H.y,H.z+7.5,40);for(let i=0;i<8;i++)chunk(H.x,H.y,H.z+RN(-8,8),0.7);
-        for(let i=0;i<4;i++)emit('d',H.x,H.y,H.z+RN(-8,8),RN(-2,2),RN(0,2),RN(-2,2),3,12,4,DUST[1],0.5);rcEv('snap',C2.d>0)}
-      const th=-C2.d*C2.a+C2.ph,H=hinge(),L=69.5;
-      if(C2.bhit==null){C2.bw+=(-0.26*Math.cos(th)-0.03*C2.bw)*dt;C2.ph+=C2.bw*dt;
-        const t2=-C2.d*C2.a+C2.ph,y2=H.y+L*Math.sin(t2);
-        if(y2<=tipFloor(H.x+L*Math.cos(t2))){C2.bhit=C2.k;C2.bw*=-0.12;bG.rotation.z=C2.ph;bIn.updateWorldMatrix(true,false);
-          const wet=impactFx(bIn.matrixWorld,NZ,BPT,6,1.15)>0&&tipFloor(H.x+L*Math.cos(t2))<0;rcEv('boom',wet)}}
-      else{/* bounce once and settle on whatever it hit */
-        C2.bw+=(-0.26*Math.cos(th)-1.5*C2.bw)*dt;const t2=th+C2.bw*dt;
-        if(H.y+L*Math.sin(t2)<tipFloor(H.x+L*Math.cos(t2)))C2.bw=0;else C2.ph+=C2.bw*dt}
-      bG.rotation.z=C2.ph}
-    /* what the camera should look at while it happens, and whether it is over */
-    function rcFocus(){if(!RC)return null;const H=hinge();
-      if(RC.snap==null)return _f.set(-15,30,NZ).applyMatrix4(nG.matrix).lerp(H,0.25);
-      const th=-RC.d*RC.a+RC.ph;_f.set(H.x+34*Math.cos(th),H.y+34*Math.sin(th),NZ).lerp(H,RC.bhit==null?0.25:0.1);_f.y*=0.55;return _f}
-    const rcDone=()=>!!RC&&(RC.bhit!=null&&RC.k-RC.bhit>3.2||RC.k>25);
-    /* your own crane: dust and spray where it lands (M is its frame, z0 its centre line) */
-    const crashFx=(M,wet)=>{impactFx(M,0,SPT,9,1);return impactFx(M,0,BPT,7,1)>0&&wet};
+    /* the other phone's crane coming down, worked out here from the moment theirs started to go: the same fall, so it
+       looks the same as it did to them */
+    let RW=null;const _f=new T3.Vector3();
+    function rwRest(){gP.forEach(g=>{g.matrix.identity();g.matrixWorldNeedsUpdate=true});
+      legM.forEach((q,i)=>q.forEach((m,j)=>{m.matrix.makeTranslation(i?-30.5:0,6*j,0);m.matrixWorldNeedsUpdate=true}));
+      stayLines(null,NZ,stP);stG.attributes.position.needsUpdate=true;if(nTr.parent!==nG)nG.add(nTr)}
+    rwRest();
+    function rwPose(){const W=RW;[W.U,W.B1,W.B2].forEach((b,i)=>{W.mat(b,gP[i].matrix);gP[i].matrixWorldNeedsUpdate=true});
+      W.legs.forEach((L,i)=>{W.leg(L,legM[i][0].matrix,legM[i][1].matrix);legM[i].forEach(m=>m.matrixWorldNeedsUpdate=true)});
+      stayLines(W,NZ,stP);stG.attributes.position.needsUpdate=true;
+      const s=W.spr;nS.position.set(s.x,s.y,NZ);let o=0;
+      for(const a of [-1,1]){const q=W.wp(W.trol,nTr.position.x+a,TY-0.4);for(const e of [-5,5]){rp[o++]=q.x;rp[o++]=q.y;rp[o++]=NZ+e;rp[o++]=s.x+a;rp[o++]=s.y+0.5;rp[o++]=NZ+e}}
+      rg.attributes.position.needsUpdate=true}
+    function collapse(d,lean){
+      if(d==null){RW=null;rwRest();nKey='';FP.forEach(q=>q.on=false);fA.fill(0);fxN=1;fxStep(0);DB.forEach(q=>q.on=false);dbN=0;dbM.visible=false;return}
+      if(RW)return;nG.matrix.identity();nG.matrixWorldNeedsUpdate=true;nKey='';
+      RW=wreck(d>0?1:-1,lean||0,wkFloor(RM.rows),wkWet,{X:nTr.position.x,x:nS.position.x,y:nS.position.y,ld:nB.visible});
+      RW.trol=RW.body(nTr.position.x);gP[[RW.U,RW.B1,RW.B2].indexOf(RW.trol)].add(nTr);rcEv('start');rwPose()}
+    /* where to look while it happens: between the frame and the boom, low enough to keep the ground in view */
+    function rcFocus(){if(!RW)return null;const m=RW.wp(RW.B1,30,WK_HY);return _f.set(RW.U.x*0.55+m.x*0.45,(RW.U.y*0.55+m.y*0.45)*0.7,NZ)}
+    const rcDone=()=>!!RW&&(RW.done||RW.t>22);
 
     let T=rr(0,NT);
     function update(dt,cam){
@@ -1138,7 +1272,7 @@ function init3d(){
       for(const q of gulls){const an=q.ph+q.dir*q.sp/q.r*T,vx=-Math.sin(an)*q.dir,vz=Math.cos(an)*q.dir;
         q.g.position.set(q.cx+q.r*Math.cos(an),q.cy+1.2*Math.sin(T*0.4+q.fp),q.cz+q.r*Math.sin(an));q.g.rotation.set(0,Math.atan2(vx,vz),0.3*q.dir);
         const e=sst(-0.2,0.3,Math.sin(T*0.5+q.fp)),th=e*0.6*Math.sin(T*10+q.fp)+(1-e)*0.07;q.wr.rotation.z=th;q.wl.rotation.z=-th}
-      if(RC){const n=Math.ceil(dt/0.008),h=dt/n;for(let i=0;i<n;i++)rcStep(h)}
+      if(RW){RW.step(dt);while(RW.EV.length){const e=RW.EV.shift();fxEv(e,NZ);rcEv(e.k,e)}rwPose()}
       neighbour(dt,T,cam);
       fmat.uniforms.sc.value=R.getDrawingBufferSize(_v2).y/(2*Math.tan(cam.fov*Math.PI/360));fxStep(dt);dbStep(dt);
     }
@@ -1149,7 +1283,7 @@ function init3d(){
       camF.position.copy(cam.position);camF.quaternion.copy(cam.quaternion);
       R.autoClear=true;R.render(sc,camF);
       R.autoClear=false;R.clearDepth();R.shadowMap.needsUpdate=true;R.render(sc,cam);R.autoClear=true}
-    return{update,draw,collapse,rcFocus,rcDone,crashFx,get rc(){return RC}};
+    return{update,draw,collapse,rcFocus,rcDone,fxEv,get rc(){return RW}};
   }
   const scn=scenery3d();
   /* smoke break, seen through the operator's eyes: stand up, slide the cab door open, step out onto the walkway beside the
@@ -1407,7 +1541,7 @@ function init3d(){
     return{M,update,cam:camSet};
   }
   const smk=smoke3d();
-  return{R,sc,cam,mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,
+  return{R,sc,cam,mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,wreckPose,camM,
     v:new T3.Vector3(),up:new T3.Vector3(0,1,0),a:new T3.Vector3(),b:new T3.Vector3(),d:new T3.Vector3()};
 }
 function rebuild3d(){
@@ -1426,12 +1560,14 @@ function render3d(p,dt){
   const kf=1-Math.exp(-10*dt);
   G.flips.forEach(f=>{const tg=S.fl[f.s>0?'W':'L']?0:f.stow;if(Math.abs(tg-f.a)>1e-3){f.a+=(tg-f.a)*kf;f.pv.rotation.x=f.a}});
   G.spr.position.set(p.x,p.y,0);G.load.visible=S.laden;if(S.laden)G.load.material=G.mat(S.boxCol,true);
-  G.ropes.forEach((m,i)=>{G.a.set(S.X+RT[i][0],PV+2,RT[i][1]);G.b.set(p.x+RB[i][0],p.y+2,RB[i][1]);G.d.subVectors(G.a,G.b);const len=G.d.length();
+  const WR=S.dmg.top&&S.dmg.top.W,cm=G.wreckPose(WR);let wb=null;
+  if(WR){wb=WR.body(S.X);p={x:WR.spr.x,y:WR.spr.y};G.spr.position.set(p.x,p.y,0)}
+  G.ropes.forEach((m,i)=>{if(wb){const q=WR.wp(wb,S.X+RT[i][0],PV+2);G.a.set(q.x,q.y,RT[i][1])}else G.a.set(S.X+RT[i][0],PV+2,RT[i][1]);G.b.set(p.x+RB[i][0],p.y+2,RB[i][1]);G.d.subVectors(G.a,G.b);const len=G.d.length();
     m.position.copy(G.b).addScaledVector(G.d,0.5);m.scale.set(1,len,1);m.quaternion.setFromUnitVectors(G.up,G.d.normalize())});
   const T=S.target;G.tgt.visible=!!T;if(T)G.tgt.position.set(T.x,T.top+0.03,0);
   S.scs.forEach(c=>{if(!c.o){c.o=G.sc3d();G.scG.add(c.o.g)}c.o.g.position.set(c.lane.x,0,c.z);c.o.hs.position.y=c.hy+TIER;
     c.o.cb.visible=!!c.col;if(c.col)c.o.cb.material=G.mat(c.col,true)});
-  const D=S.dmg,tA=(D.top?D.top.a:0)+0.012*Math.min(1,D.leg),tD=D.top?D.top.d:D.dir;G.tilt(tA,tD);
+  const D=S.dmg,tA=D.top?0:0.012*Math.min(1,D.leg),tD=D.dir;G.tilt(tA,tD);
   const sm=brk&&G.smk.cam(G.cam);
   if(cine&&!sm){cine.t+=dt;let ty=0,tp=0;const f=!cine.back&&G.scn.rcFocus();
     if(f){const dx=f.x-(S.X-C.cd),dy=f.y-(TY-C.ce),dz=f.z;ty=-Math.PI/2-Math.atan2(-dx,-dz);ty=Math.atan2(Math.sin(ty),Math.cos(ty));tp=C.pitch-Math.atan2(dy,Math.hypot(dx,dz))}
@@ -1440,7 +1576,7 @@ function render3d(p,dt){
     if(cine.back&&cine.t-cine.back>2.5)cine=null}
   if(!sm){G.cam.position.set(S.X-C.cd,TY-C.ce,0);G.cam.rotation.set(Math.max(-1.57,Math.min(0.6,C.pitch-look.p)),-Math.PI/2-look.y,0);
     if(D.shake>0.01){const k=D.shake;G.cam.position.x+=(Math.random()-.5)*0.25*k;G.cam.position.y+=(Math.random()-.5)*0.25*k;G.cam.rotation.z+=(Math.random()-.5)*0.03*k}
-    if(tA>1e-5)G.tiltCam(G.cam)}
+    if(cm)G.camM(G.cam,cm);else if(tA>1e-5)G.tiltCam(G.cam)}
   G.scn.update(dt,G.cam);G.scn.draw(G.cam);
   if(sm)vis('none');else placeMarker();
 }
@@ -1573,9 +1709,25 @@ const SND=(()=>{
     crash:()=>{hit(0,{f:58,f1:28,v:0.6,d:1.4,nf:220,nq:0.6,nv:0.7,nd:2.2});hit(0.02,{nf:900,nq:0.6,nv:0.4,nd:0.9});
       for(let i=0;i<7;i++){const dl=R(0,0.9),k=R(0.5,1.1);[[R(280,330),1],[R(700,760),0.55],[R(1250,1330),0.35]].forEach(([f,a])=>hit(dl,{f,v:0.14*k*a,d:0.5+0.5*a}))}
       for(let i=0;i<10;i++)hit(R(0.3,2.2),{nf:R(300,1500),nq:1.5,nv:R(0.04,0.12),nd:R(0.05,0.2)})},
-    /* hinge pins shearing: a gunshot crack, a deep thump and steel ringing on */
-    snap:()=>{hit(0,{nf:2400,nq:0.8,nv:0.7,nd:0.12});hit(0,{f:95,f1:38,v:0.5,d:0.6,nf:500,nq:0.7,nv:0.5,nd:0.45});
-      [[1830,0.12],[2690,0.08],[3950,0.05],[970,0.1]].forEach(([f,a])=>hit(0.01,{f,v:a,d:1.6}));for(let i=0;i<8;i++)hit(R(0.05,0.8),{nf:R(1500,4000),nq:3,nv:R(0.05,0.16),nd:0.05})},
+    /* structure letting go: a deep report, the frame ringing low, a few pops of bolts and welds */
+    bang:k=>{hit(0,{f:48,f1:26,v:0.55*k,d:0.9,nf:260,nq:0.7,nv:0.7*k,nd:0.4});hit(0.005,{nf:1100,nq:0.8,nv:0.4*k,nd:0.07});
+      [[137,0.12],[311,0.08],[523,0.05]].forEach(([f,a])=>hit(0.01,{f,v:a*k,d:1.8}));for(let i=0;i<4;i++)hit(R(0.08,0.6),{nf:R(900,2600),nq:3,nv:R(0.04,0.1)*k,nd:0.04})},
+    /* a long low groan as the frame takes the load somewhere it was never meant to, with pops */
+    groan:()=>{const t=ax.currentTime+d0,out=dst,o=ax.createOscillator(),b=F('bandpass',260,10),g=ax.createGain(),lf=ax.createOscillator(),lg=ax.createGain();
+      o.type='sawtooth';o.frequency.setValueAtTime(36,t);o.frequency.linearRampToValueAtTime(23,t+4.5);b.frequency.setValueAtTime(260,t);b.frequency.exponentialRampToValueAtTime(120,t+4.5);
+      lf.frequency.value=0.7;lg.gain.value=40;W(lf,lg,b.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.3,t+0.8);g.gain.setValueAtTime(0.3,t+3.4);g.gain.exponentialRampToValueAtTime(1e-4,t+4.6);
+      W(o,b,g,out);o.start(t);o.stop(t+4.7);lf.start(t);lf.stop(t+4.7);for(let i=0;i<7;i++)hit(R(0.3,4),{nf:R(500,1500),nq:3,nv:R(0.05,0.13),nd:0.06})},
+    /* a heavy steel frame landing on concrete: a thud you feel, then it grinds and crunches as it gives, a few clangs, rumble */
+    impact:k=>{hit(0,{f:42,f1:20,v:0.7*k,d:1.4,nf:150,nq:0.6,nv:0.85*k,nd:1.1});
+      for(let i=0;i<26;i++){const u=i/26;hit(Math.pow(u,1.6)*2.2,{nf:R(350,1600)*(1-u*0.5),nq:1.6,nv:R(0.05,0.16)*k*(1-u*0.8),nd:R(0.04,0.14)})}
+      for(let i=0;i<4;i++){const dl=R(0,0.6);[[R(180,240),1],[R(430,520),0.5]].forEach(([f,a])=>hit(dl,{f,v:0.1*k*a,d:1.2}))}
+      hit(0.1,{nf:90,nq:0.5,nv:0.5*k,nd:2.6})},
+    /* boxes being crushed: thin steel crumpling, a hollow boom */
+    crunch:k=>{hit(0,{f:70,f1:40,v:0.4*k,d:0.5,nf:400,nq:0.8,nv:0.5*k,nd:0.3});hit(0.02,{f:95,f1:70,v:0.25*k,d:0.6});
+      for(let i=0;i<18;i++)hit(R(0,0.9),{nf:R(900,3200),nq:2.2,nv:R(0.04,0.14)*k,nd:R(0.02,0.07)})},
+    /* a forestay parting: a crack and a falling ring */
+    twang:()=>{hit(0,{nf:2600,nq:0.7,nv:0.55,nd:0.06});hit(0,{f:620,f1:180,ty:'triangle',v:0.12,d:0.9});hit(0.002,{f:1240,f1:400,v:0.05,d:0.6})},
+    thud:k=>{hit(0,{f:80,f1:42,v:0.4*k,d:0.35,nf:500,nq:1,nv:0.45*k,nd:0.15});hit(0.004,{f:350,v:0.08*k,d:0.3})},
     /* a lot of steel hitting the sea */
     splash:k=>{hit(0,{nf:520,nq:0.4,nv:0.6*k,nd:2});hit(0.06,{nf:2100,nq:0.5,nv:0.28*k,nd:2.6});hit(0,{f:66,f1:30,v:0.35*k,d:0.7});
       for(let i=0;i<12;i++)hit(R(0.6,2.8),{nf:R(1200,3500),nq:2,nv:R(0.02,0.06)*k,nd:R(0.04,0.1)})},
@@ -1623,13 +1775,11 @@ const SND=(()=>{
    channel. There is no server: the phones swap connection codes by QR code (or share/paste), so it works with no
    internet. Both get the same bay with the same boxes; whoever puts the most boxes into the lanes in the time wins,
    less one for each heavy damage. The other phone's crane is the one working bay 65 of the same ship. */
-/* the other crane coming down: what you hear and feel of it. Sound from it gets here about 0.2 s late */
+/* the other crane coming down: what you hear (late, by the distance) and feel of it */
 const rcClear=()=>{if(G)G.scn.collapse(null);cine=null};
-function rcEv(e,wet){const L=0.22;
-  if(e==='start'){SND.far('alarm',L);SND.far('creak',L);note('Their crane is going over!','bad',4500);if(!S.dmg.top&&!brk)cine={t:0,back:null}}
-  else if(e==='crash'){SND.far('crash',L+0.02);if(wet)SND.far('splash',L+0.05,1);setTimeout(()=>shake(0.6),260)}
-  else if(e==='snap'){SND.far('snap',L);SND.far('creak',L+0.1)}
-  else if(e==='boom'){SND.far('crash',L);if(wet)SND.far('splash',L+0.04,1.2);setTimeout(()=>shake(0.5),240);note('Their boom has come down!','bad',3500)}}
+function rcEv(k,e){
+  if(k==='start'){note('Their crane is coming down!','bad',4000);if(!S.dmg.top&&!brk)cine={t:0,back:null};return}
+  const c=G&&G.cam,dist=c?Math.hypot(e.x-c.position.x,e.y-c.position.y,65-c.position.z):80;wreckSnd(e,dist/343,true)}
 const RM={on:false,buf:[],rows:null,lanes:[],get(){ /* the other crane, shown ~110 ms behind so its motion is smooth */
   const b=this.buf;if(!b.length)return null;const t=now()-110;let i=b.length-1;while(i>0&&b[i-1].at>t)i--;
   const B=b[i],A=b[i-1];if(!A||B.at<=t)return B;const k=Math.max(0,Math.min(1,(t-A.at)/(B.at-A.at))),l=(a,c)=>a+(c-a)*k;
@@ -1729,7 +1879,7 @@ const NET=(()=>{
   function tick(dt){
     if(!dc||dc.readyState!=='open')return;
     sendT-=dt;if(sendT<=0){sendT=1/15;const p=sp(),D=S.dmg;
-      send({t:'s',X:+S.X.toFixed(3),px:+p.x.toFixed(3),py:+p.y.toFixed(3),ld:S.laden?1:0,c:S.boxCol,ta:+((D.top?D.top.a:0)+0.012*Math.min(1,D.leg)).toFixed(4),td:D.top?D.top.d:D.dir});
+      send({t:'s',X:+S.X.toFixed(3),px:+p.x.toFixed(3),py:+p.y.toFixed(3),ld:S.laden?1:0,c:S.boxCol,ta:+(D.top?0:0.012*Math.min(1,D.leg)).toFixed(4),td:D.top?D.top.d:D.dir});
       const R=N.race;if(R){const b=JSON.stringify([S.rows.map(r=>r.n),S.lanes.map(l=>l.box)]);if(b!==lastB){lastB=b;send({t:'b',b:JSON.parse(b)})}
         const sc=JSON.stringify(score());if(sc!==lastSc){lastSc=sc;send({t:'sc',s:score()})}}}
     const R=N.race;if(!R||R.done)return;
