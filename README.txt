@@ -20,6 +20,6 @@ The cab: drag the view to look around it. The lamps along the bottom of the fron
 
 Ropes and spreader: set a box down and keep lowering and the ropes go slack; hoist slowly to wind the slack in before it lifts, or the box snatches. Land half on a box and the spreader rolls toward the open side and slides off. Wind across the quay leans the load; the screen in the cab shows it.
 
-Unlashed boxes: on deck the boxes sit on loose cones. Trolley into a stack hard and the top boxes shift, or fall off the stack, over the side or onto the quay. Tier off (menu): every stack 8 high, discharged tier by tier from the river side back to the road.
+Unlashed boxes: on deck the boxes sit on loose cones. Trolley into a stack hard and the top boxes shift, or fall off the stack, over the side or onto the quay. Tier off (menu): every stack 8 high, discharged tier by tier from the road side out to the river.
 
 The ship is modelled on the 19-row container ships that call at Brisbane: about 340 m long, the hatch covers 15 m above the quay, the bridge just aft of midships with the funnel further aft, and the stacks forward kept low enough for the bridge to see the sea ahead.

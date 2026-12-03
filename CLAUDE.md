@@ -5,7 +5,7 @@ Live: https://danieltorrents1.github.io/sts-crane-simulator/ (GitHub Pages, root
 This brief loads every session and should be enough to start work without reading the 200 KB source. History: `CHANGELOG.md`.
 
 ## State (rewrite on every change)
-- Live: **sts-v41**: the lashers come out of the hut the moment the box lands on the stand (0.4-0.8 s to react; cones start ~2.5 s after landing). v40's tea/phone delays were tried and removed at the owner's word. v39 removed the siren; v38: 62 GL draws a frame (was 213).
+- Live: **sts-v42**: tier off goes road to river (row 1 by the quay first, out to row 19, then the next tier down). v41: lashers come out the moment the box lands on the stand. v38: 62 GL draws a frame (was 213).
 - Next: nothing queued. Not done from the fps review (measured, smaller): hoist ropes as one instanced mesh, 4-tap shadow filter, shadow map redrawn only when a caster moves, a 60 fps cap for 120 Hz screens (owner to decide: smoother vs cooler).
 
 ## Owner's rules
@@ -18,6 +18,7 @@ This brief loads every session and should be enough to start work without readin
 - Publish every update: build, test, push to `main`, confirm it's live.
 - It's a simulator, never a trainer: no "trainer", "training", "practise" or "drill" in names or player-facing text (renamed in v33).
 - No siren or horn button to call the lashers (owner: "so annoying", removed 2026-12-04). They come out of the hut as soon as the box lands on the stand, every time: no random distraction delays (tea, phone: tried in v40, owner said remove, 2026-12-04).
+- Tier off discharges from the ROAD to the RIVER: road-side row first, out to the river side, then the next tier (owner corrected v35's river-first, 2026-12-04).
 - Nothing may block the view down from the cab, landscape or portrait (the spreader must stay in sight). Check both `*_play` screenshots.
 
 ## Design notes (from the build so far)
@@ -50,7 +51,7 @@ This brief loads every session and should be enough to start work without readin
 
 ## Game flow
 - `S` holds all state: trolley `X V`, rope `L`, hoist speed `hv` (+ up), swing `th om`, `landed xl yl lp`, `laden boxCol`, `rows[{x,n,c}]`, `lanes[{x,box,sc}]`, `scs`, `src dst lane nextLane pend`, `phase` pick|stand|place, `target{x,top,name,tol,snap}`, `cyc` (this move), `moves drills last`, `fl{W,L}`, `dmg` (`newDmg()`: minor heavy leg dir top shake log), `cones[4]` (1 = in), `boxDmg pickDmg` 0/1/2, `tagged insp reports unsafe`.
-- `mode` dis|tier|load|catch (saved in localStorage `sts-mode`); `isDis()` is true for dis and tier (tier off: every stack 8 high, `chooseJob()` always takes the river-most top box, so tier by tier from the river side). `newScene()` resets: `fillRows()` (uses `RND`), lanes, `chooseJob()` (discharge: top tier from the waterside; load: lowest tier from the landside; the row beside the last one when it can), `setTarget()`. After rows or lanes change: `rebuild()` = `buildObs()` + `rebuild3d()`.
+- `mode` dis|tier|load|catch (saved in localStorage `sts-mode`); `isDis()` is true for dis and tier (tier off: every stack 8 high, `chooseJob()` always takes the road-most top box (lowest x, nearest the quay), so tier by tier from the road side out to the river). `newScene()` resets: `fillRows()` (uses `RND`), lanes, `chooseJob()` (discharge: top tier from the waterside; load: lowest tier from the landside; the row beside the last one when it can), `setTarget()`. After rows or lanes change: `rebuild()` = `buildObs()` + `rebuild3d()`.
 - A move: land on the target, `touchdown()`, LOCK (`toggleLock()`), phase stand (discharged boxes carry cones), land on the stand, `crewLand()`, lashers do the cones, all clear, phase place, land, UNLOCK, `finishCycle()`: move record `{time bumps contacts pick place samp lw unsafe rep}`, toast, `coach(m)` (one tip, in priority: lifted on lashers, damage report, contacts, set-down swing, pick swing, hard set-down, bumps, clean).
 - Straddle carriers `dispatchSC(lane,'pick'|'drop')`, `updateSCs()`: discharging, one comes for the box once you are away (`S.pend`); loading, the next box is dropped when you lock.
 - Swing catch `startCatch()` (menu: "Swing catch / swinging load"): random swing, done when the swing stays under 0.15 m with the trolley stopped for 1 s.

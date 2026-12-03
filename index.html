@@ -213,7 +213,7 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
     <h2>STS Crane Simulator</h2>
     <div class="seg" id="modes">
       <button data-mode="dis">Discharge<br>ship → lanes</button>
-      <button data-mode="tier">Tier off<br>8 high, river first</button>
+      <button data-mode="tier">Tier off<br>8 high, road first</button>
       <button data-mode="load">Load<br>lanes → ship</button>
       <button data-mode="catch">Swing catch<br>swinging load</button>
     </div>
@@ -243,7 +243,7 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
         <li>Twistlocks only find the corner castings if you are within about 5 cm. Further off, they sit on top of the castings: lift a touch, line up and come down again.</li>
         <li>Flippers are corner guides with flared ends. With them down, come down anywhere within about 15 cm and the flares slide down the box edge and gather the spreader onto it. Drop them where the next row is lower (or nothing is there), like when you work along a tier: next to a stack of the same height they have no room. More than 15 cm out they land on the box top and fold back.</li>
         <li>The boxes on deck are unlashed: with the lashings off and the twistlocks unlocked they sit on loose cones. Hit a stack hard and the top boxes shift on their cones, or go over the edge.</li>
-        <li>Tier off: every stack is 8 high. Take the top tier from the river side back toward the road, then the next tier down.</li>
+        <li>Tier off: every stack is 8 high. Take the top tier from the road side out to the river, then the next tier down.</li>
       </ul>
     </section>
     <p class="info" id="info">ZPMC ZP16-2400 values: trolley 240 m/min, ~6 s to full speed; hoist 90/180 m/min.</p>
@@ -305,7 +305,7 @@ const COLS=['#2f6fb5','#c8432f','#3c8a58','#8a9199','#d9822b','#6a58b0','#b9a23a
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let mode='dis';try{mode=localStorage.getItem('sts-mode')||'dis'}catch(e){}
 if(!['dis','tier','load','catch'].includes(mode))mode='dis';
-/* tier: tiering off, a discharge where every stack is 8 high and you take the top tier from the river side back to the road, then the next tier */
+/* tier: tiering off, a discharge where every stack is 8 high and you take the top tier from the road side out to the river, then the next tier */
 const isDis=()=>mode==='dis'||mode==='tier';
 const hot=window.claude?.hot;
 
@@ -363,8 +363,8 @@ function chooseJob(){
   let o=S.rows.filter(r=>dis?r.n>0:r.n<7);if(!o.length){fillRows();o=S.rows}
   const best=dis?Math.max(...o.map(r=>r.n)):Math.min(...o.map(r=>r.n));
   o=o.filter(r=>r.n===best);
-  /* tiering off always starts the next box from the river side; otherwise the row beside the last one when it can */
-  const r=(mode!=='tier'&&S.lastRow!=null&&o.find(q=>Math.abs(q.x-S.lastRow)<3))||o.reduce((a,b)=>dis?(b.x>a.x?b:a):(b.x<a.x?b:a));
+  /* tiering off always takes the next box from the road side (the row nearest the quay); otherwise the row beside the last one when it can */
+  const r=(mode!=='tier'&&S.lastRow!=null&&o.find(q=>Math.abs(q.x-S.lastRow)<3))||o.reduce((a,b)=>mode==='tier'?(b.x<a.x?b:a):dis?(b.x>a.x?b:a):(b.x<a.x?b:a));
   if(dis)S.src=r;else S.dst=r;S.lastRow=r.x;
 }
 /* lanes and straddle carriers.
@@ -508,7 +508,7 @@ function newScene(){
   else{
     S.laden=false;S.drill=null;S.phase='pick';chooseJob();setTarget();
     S.X=isDis()?S.target.x-6:S.target.x+8;S.L=Math.max(PV-C.lift,PV-(DECK+Math.max(...S.rows.map(r=>r.n))*TIER+4));/* start 4 m above the tallest stack */S.th=0;S.om=0;newCyc(null);
-    $('coach').textContent=isDis()?(mode==='tier'?'Tiering off: every stack is 8 high, all 40s. Take the top tier from the river side back toward the road, one row at a time, then the next tier down. ':'')+'Land on the box marked in yellow and lock it. It comes off with its cones in, so land it on the twistlock stand by the landside legs and hold it there while the lashers pull them, then set it down in the marked lane out the back.':'Pick the box from the marked lane out the back, land it on the twistlock stand so the lashers can fit its cones, then land it on the yellow-marked spot on deck. Straddle carriers drop the next box in a lane while you are on the ship.';
+    $('coach').textContent=isDis()?(mode==='tier'?'Tiering off: every stack is 8 high, all 40s. Take the top tier from the road side out to the river, one row at a time, then the next tier down. ':'')+'Land on the box marked in yellow and lock it. It comes off with its cones in, so land it on the twistlock stand by the landside legs and hold it there while the lashers pull them, then set it down in the marked lane out the back.':'Pick the box from the marked lane out the back, land it on the twistlock stand so the lashers can fit its cones, then land it on the yellow-marked spot on deck. Straddle carriers drop the next box in a lane while you are on the ship.';
   }
   $('lockBtn').hidden=$('flW').hidden=$('flL').hidden=mode==='catch';
   rebuild();
