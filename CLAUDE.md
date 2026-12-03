@@ -1,32 +1,90 @@
-# STS crane simulator: notes for working on it
+# STS crane simulator: session brief
 
-A phone game for practising an STS (ship-to-shore) container crane without anti-sway, based on a ZPMC crane.
-Live at https://danieltorrents1.github.io/sts-crane-simulator/ (GitHub Pages, served from the repo root of `main`).
+iPhone game (landscape, offline web app) for practising a ZPMC ship-to-shore container crane with no anti-sway: swing control, landings, twistlock stand with lashers, damage, structural collapse, two-phone LAN race.
+Live: https://danieltorrents1.github.io/sts-crane-simulator/ (GitHub Pages, root of `main`).
+This brief loads every session and should be enough to start work without reading the 196 KB source. History: `CHANGELOG.md`.
 
-## Layout
-- `dev/sts-trainer.html`: **the source. Edit this.** One file: CSS, HTML, and one script (game state, physics, 3D with three.js r128, sound, LAN race).
-- `dev/build.py`: builds `index.html` from the source (inlines three.js and the QR libraries so it works offline) and bumps the cache version in `sw.js`.
-- `index.html`, `sw.js`, `manifest.webmanifest`, icons, `README.txt`: the published app. Don't hand-edit `index.html`; rebuild it.
-- `dev/make_harness.py` writes `dev/t2.html` (source plus test hooks; `window.__ev(code)` runs code inside the game's scope).
-- `dev/tests/*.js`: Playwright checks. Run from `dev/`: `python make_harness.py` then `node tests/t56.js` and so on.
-  t19 swing and landing physics, t20 phone layout, t48 sill hits and topple, t56 stand and lashers cycle, t58 sticks never stick, t60 damage report.
+## State (rewrite on every change)
+- Live: **sts-v32**, the foreman's damage report. Since then: docs only.
+- Open: during a race the score chip `#race` covers `#hornBtn` in landscape (and `#tind` on iPhone 15/SE); in portrait it is off-screen, because the base `#race` rule comes after the portrait media query and overrides it. Measured 2026-12-03, not fixed. t20 doesn't check `#race`, `#hornBtn` or `#smokeBtn`.
+
+## Owner's rules
+- Realistic to how the job is really done on a ZPMC STS crane (ZPMC manual values, Bromma spreader specs). Ask when unsure what the real job does.
+- No settings screens or options.
+- Hoist stick: pull back = hoist (up), push = lower. Trolley stick: push = out (towards the ship). Trolley stops in ~3 s (`C.tdt`).
+- Publish every update: build, test, push to `main`, confirm it's live.
+
+## Design notes (from the build so far)
+- Crane sound is mechanical, no motor hum (v23); everything synthesised, no audio files.
+- Text: short, plain crane-driver words; nothing in the way of the view (`VOICE` note at the top of the CSS).
+- New gameplay also goes in the menu tips (`<ul class="tips">`) and `README.txt` (the player's guide).
 
 ## Workflow
-1. Edit `dev/sts-trainer.html`.
-2. `python dev/build.py`
-3. Try it: `python -m http.server 8000` in the repo root, open http://localhost:8000 (use the browser's phone emulation, landscape).
-4. Run the tests from `dev/`.
-5. Commit and push to `main`. Pages updates in about a minute; check `sw.js` on the live site shows the new `sts-vN`.
+1. `git pull` first: the claude.ai app pushes to `main` too.
+2. Edit only `dev/sts-trainer.html`. Read it by section (outline below), never whole.
+3. `python dev/build.py` (Windows: `py` if needed) rebuilds `index.html` and bumps `sts-vN` in `sw.js`. Every run bumps, so build once, right before committing.
+4. Test from `dev/`: `npm test` (all), or `python make_harness.py` then `node tests/t56.js`. First time: `npm install && npx playwright install chromium`.
+5. Look at it: `python -m http.server 8000` in the root, http://localhost:8000, phone emulation, landscape.
+6. Commit (title: what the player gets; body: details and the new `sts-vN`), push `main`. Live in ~1 min: `curl -s https://danieltorrents1.github.io/sts-crane-simulator/sw.js | grep -o "sts-v[0-9]*"`.
+7. Update these docs in the same commit (last section).
 
-## How the game is put together (in the source)
-- Physics is 2D in the crane's plane (x across the quay, y up), fixed 240 Hz steps (`step()`). Waterside legs at x=0, landside legs at x=-30.5,
-  sill tops: waterside `SILL`=15 m, back `SILLB`=14 m, the crib on it to 16 m (`CRIB`); portal ties leave `TIE`=15 m clear.
-- Obstacles are columns in `OBS` (`buildObs()`); `bot` makes one start above the ground. Targets via `setTarget()`; phases `pick` -> `stand` -> `place`.
-- Twistlock stand at `SX`=-25.5 (`STH`=1.2 m high). Lashers: `CR` state machine, `crewStep()`, queues of actions (`workQ`, `inspQ` for the damage report).
-- Damage: `impact()`; box damage `boxHit()`; leg damage leads to `topple()` and the `wreck()` rigid-body collapse.
-- Sound is synthesised with Web Audio (`SND`), no sound files.
+## Files
+- `dev/sts-trainer.html`: CSS ~1-135, HTML ~137-224, game ~230-916, 3D ~917-1801, HUD/sound/race/loop ~1803-2165 (v32). Outline with current line numbers: `grep -n '^\s*/\* ' dev/sts-trainer.html | cut -c1-90`.
+- The build drops the source's first 2 lines and keeps `index.html`'s `<head>` (everything before the fonts `preconnect` link) and its closing service-worker `<script>`. Edit those two parts in `index.html` itself; never edit the rest of it.
+- `sw.js` (`const V='sts-vN'`), `manifest.webmanifest`, icons, `README.txt`: published as they are.
+- `dev/make_harness.py` writes `dev/t2.html` (source + test hooks, inserted at `let OBS=[],paused=false;`, which must stay exactly once). `dev/tests/t*.js`: Playwright scripts.
+- Never read or grep `index.html`, `dev/three.min.js`, `dev/libs/*` or `dev/t2.html`: built or vendored, with lines hundreds of KB long. `.ignore` keeps ripgrep out of them.
+- Windows: after a build git may list `index.html` as modified with no real change (line endings). `git diff --stat` shows what really changed.
 
-## The owner's preferences
-- No extra settings screens. Hoist stick: pull back = raise. Trolley takes about 3 s to stop.
-- Keep it realistic to how the job is really done on a ZPMC STS crane.
-- Publish each update: build, push to `main`, confirm it's live.
+## Model
+- 2D physics in the crane's plane: x across the quay (m, + towards the ship; waterside legs 0, landside legs -30.5), y up. z exists only in 3D, along the quay: our bay z=0, the crane next door (bay 65) z=65. Code uses m/s, the screen m/min.
+- Constants: `TY` 51 trolley, `PV` 48.5 rope pivot, `TIER` 2.59 box height, `HW` 1.22 half box width, `DECK` 7, `SILL` 15 waterside sill, `SILLB` 14 landside sill, `CRIB` 16 (man cage on it), `TIE` 15 (portal ties, 3D only), stand `SX` -25.5 `STH` 1.2, `ROWS` 19 deck rows x=7.7+2.48i, `LANES` -36.5/-40.3/-44.1, flippers `FD FH FG FT FCL` (`FG` 0.155 gather).
+- `C`: trolley `tv` 260 m/min, `tt` 4 s to full, `tdt` 3 s to stop; hoist up `hlu/heu` 135/270, down `hl/he` 90/180 m/min (box/empty), ramps `htl/hte`; `tol` 0.05 m twistlock tolerance; soft touch-down `slow sz sa`; `lift` 42 m; cab camera `cd ce pitch`. Trolley X is clamped to [-46, 61]; rope L to [6.5, PV+17].
+
+## Game flow
+- `S` holds all state: trolley `X V`, rope `L`, hoist speed `hv` (+ up), swing `th om`, `landed xl yl lp`, `laden boxCol`, `rows[{x,n,c}]`, `lanes[{x,box,sc}]`, `scs`, `src dst lane nextLane pend`, `phase` pick|stand|place, `target{x,top,name,tol,snap}`, `cyc` (this move), `moves drills last`, `fl{W,L}`, `dmg` (`newDmg()`: minor heavy leg dir top shake log), `cones[4]` (1 = in), `boxDmg pickDmg` 0/1/2, `tagged insp reports unsafe`.
+- `mode` dis|load|catch (saved in localStorage `sts-mode`). `newScene()` resets: `fillRows()` (uses `RND`), lanes, `chooseJob()` (discharge: top tier from the waterside; load: lowest tier from the landside; the row beside the last one when it can), `setTarget()`. After rows or lanes change: `rebuild()` = `buildObs()` + `rebuild3d()`.
+- A move: land on the target, `touchdown()`, LOCK (`toggleLock()`), phase stand (discharged boxes carry cones), land on the stand, `crewLand()`, lashers do the cones, all clear, phase place, land, UNLOCK, `finishCycle()`: move record `{time bumps contacts pick place samp lw unsafe rep}`, toast, `coach(m)` (one tip, in priority: lifted on lashers, damage report, lasher wait, contacts, set-down swing, pick swing, hard set-down, bumps, clean).
+- Straddle carriers `dispatchSC(lane,'pick'|'drop')`, `updateSCs()`: discharging, one comes for the box once you are away (`S.pend`); loading, the next box is dropped when you lock.
+- Catch drill `startCatch()`: random swing, done when the swing stays under 0.15 m with the trolley stopped for 1 s.
+
+## Physics
+- `step(h,cT,cH)`, fixed 240 Hz: trolley ramps (`tt` up, `tdt` braking), hoist ramps, `softCap()` when lowering out the back (X < -22), variable-length pendulum, then `collide()`.
+- `OBS` is a list of columns `{x0,x1,top,n,bot?}` from `buildObs()`: water, quay, deck, coamings, sill beams, crib, stand, deck stacks, lane boxes, carriers (`bot` = starts above the ground; none use it now). `n` is shown in messages, and `impact()` finds the sill beams and crib by name.
+- `contact()`, per body from `parts()` (spreader/box `b`, flippers `W`/`L`): on the target within `tol` = `touchdown()`; on top of anything else = bump or "twistlocks missed"; beside it = `hold()`, a one-way wall you slide down; over 0.5 m/s (30 m/min) counts as a contact. Flipper flares gather up to `FG`; `toggleFlip()` refuses when there's no room.
+- Landing grade `grade(vx)`: under 0.12 dead, under 0.3 some swing, else swinging. Hard landing: vy over 0.7.
+
+## Damage and collapse
+- `impact(o,v,dir)`: E = ½mv² in kJ (11 t empty, 32 t with a box). Sill/crib: under 5 nothing, under 20 a dent, else heavy and `dmg.leg += E/80`; leg ≥ 1 calls `topple()`. Anything else: under 6 nothing, under 25 a dent, else heavy. `boxHit()` marks the box on the spreader (`boxDmg`) or the one being picked (`pickDmg`).
+- `topple(dir,why)` sets `dmg.top={W:wreck(...)}` and calls `NET.out()`. `wreck()`: 2D rigid bodies (frame `U`, boom halves `B1 B2`), lower legs as push-only struts that buckle, boom hinge with a stop, mid-boom kink, forestays (tension only, part at 4× their static load), ground from `wkFloor(rows)`, sea `wkWet`, fixed 1 kHz steps. Its events (buckle give lift hit splash stay kink drop) drive `wreckSnd()` and `G.scn.fxEv()`. `toppleStep()` ends in `crashCard()`.
+
+## Lashers
+- `CR.st`: in, coming (`horn()` calls `crewCall()`), ready, work (box on the stand), clear (phase place), going, in. `CR.P[0]` twistlocker (-z end), `CR.P[1]` foreman (+z end).
+- Each works through a queue `q` of actions `{k: go out in wait bin cone wave look photo shake write tag}` in `crewStep()`. Queue builders: `comeQ homeQ workQ inspQ binQ goW`. 3D poses in `crew3d()`.
+- Lifting during work: alarm, `S.unsafe++`. Ready for 45 s while you are still picking: back to the hut. Damaged box: the foreman's report comes first (`inspQ`: ~11 s dent, ~15 s heavy, `S.cyc.rep`). Texts in `crewLand()` and `crewMsg()`.
+
+## Screen and controls
+- `hud(p)` at ~12 Hz: chips `g_tv g_hv g_A g_T g_ct`, target box `#tind`, `#lockBtn` LOCK/HOLD/UNLOCK, `#hornBtn`, `#flW #flL`, `#race`. `note(text,kind,ms)` writes `#msg`; `toast(html)` the move summary. Off-screen target arrow: `placeMarker()`.
+- `slider()` sticks measure from where the thumb lands. They follow touch identifiers and drop lost fingers; `releaseSticks()` runs on menu, blur and background (iOS loses finger-ups). Keys: arrows/WASD (Shift = slow), Space lock, Q/E flippers L/W, C smoke break, R restart, M/Esc menu. Gamepad: left stick hoist (pull = up), right stick trolley, A lock, LB/RB flippers, Start menu. Drag the view to look around (`look`); double-tap resets.
+- `#sheet` menu (`openSheet()` pauses): modes, `renderSheet()` stats, last landings, coaching, `drawChart()` trace, tips. `#over` is the crash/race card, `#mp` race pairing.
+- Smoke break `toggleSmoke()`: controls dead, cycle clock paused; `G.smk` (`smoke3d()`, `M.st` off, out, smoke, in) walks you out onto the walkway; hold `#puffBtn` to draw.
+- Portrait layout is in `@media (orientation:portrait)`. A new control needs: catch-mode visibility (`newScene()` hides lock, flippers, horn), the smoke-mode hide list (`#app.smoke :is(...)`), and t20's overlap list.
+
+## 3D, sound, race, loop
+- `G=init3d()` (three.js r128) returns `bay3d lanes3d sc3d crew3d rbay3d tilt wreckPose smk scn ...`. `G.scn` = `scenery3d()` (sky, sea, terminal, town, ships, tug, gulls, the crane next door, dust and spray when the other crane falls) with `update draw collapse fxEv rcFocus`. `render3d(p,dt)` each frame: crane parts, ropes, carriers, cab camera (`look`, `cine` auto-turn, shake). `PF` lowers the pixel ratio when fps < 45.
+- `SND` (Web Audio, starts on the first touch): `SND.ev(name,...)` plays an `SFX` entry (clunk rattle brakeOff brakeOn land lock flip bump horn shutter cone radio alarm creak crash bang groan impact crunch twang thud splash crackle breath); `SND.far(name,delay,...)` plays one from a distance; `SND.update()` runs the trolley, hoist, wind and smoke loops.
+- `NET` LAN race: WebRTC data channel, no servers. The SDP is trimmed, deflated and base32'd into an `STS1...` code, shown as a QR code (qrcode-generator) and scanned with jsQR, or shared/pasted. The host sends `{t:'race',seed,dur}` (3/5/10 min); both run `mode='dis'` with `RND=seeded(seed)`, so **anything that decides the bay must use `RND`, never `Math.random`**. Messages: `s` (state, 15 Hz), `b` (bay), `sc` (score), `out` (collapse), `bye`. Score = boxes minus heavy damage. The other crane is `RM` (shown 110 ms behind), drawn at bay 65.
+- `frame()`: input, `SND.update`, `NET.tick`, stop if `paused`, 240 Hz `step` (or `toppleStep`), carriers, crew, trace samples, drill, `render3d`, `hud`. `boot()` starts it. The `window.claude.hot` hooks come from the claude.ai artifact and do nothing elsewhere.
+
+## Tests: they print, they don't fail. Read the output (`errors []` in every test).
+`t2.html` hooks: `__ev(code)` runs code in the game's scope; also `__S __pause __step __render` and more. Screenshots go to `dev/*.png` (git-ignored). Good output as of v32:
+- t19 swing/landing: lands E1 E3 E4 (8, 15 cm) E4b (4 cm) E4c E7; doesn't land E2 (contact), E4 (20 cm), E4b (8 cm, "missed by 8 cm"), E5, E6 (flipper on top).
+- t20 layout, iPhone 16 Pro Max both ways: `overlaps:[]`.
+- t48 sill hits and topple: stack drop heavy 1; sill 1 leg ≈ 0.73, no topple; sill full topples; the angle grows and `over:true` by t14.
+- t56 stand cycles: all reach clear and land; no or late horn gives "weren't out" and a wait; lifting early gives STOP and unsafe 1; load ends with cones 1111.
+- t58 sticks: every case ends `h 0.00, on false`; cdp released 0.
+- t60 damage report: dmg 0/1/2 gives reports 0/1/1 and clear at ≈ 10/21/24 s; knock [0,1,2].
+
+## Keeping these docs (same commit as the change)
+- `CHANGELOG.md`: one line under today's date, newest first: `vN · what the player gets (identifiers touched)`, or `docs` instead of `vN` when nothing was built.
+- This brief: fix the lines whose facts changed (constants, identifiers, flow, test expectations), rewrite State, and add the owner's decisions (and what they turned down) to Owner's rules. Replace, don't append; stay under ~150 lines. Detail that is only history goes in `CHANGELOG.md`.

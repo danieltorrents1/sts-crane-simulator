@@ -1,0 +1,5 @@
+# Keeps search tools (ripgrep) out of built and vendored files, whose single lines run to hundreds of KB.
+# Search dev/sts-trainer.html instead. To search one of these anyway, name the file directly.
+index.html
+dev/three.min.js
+dev/libs/
