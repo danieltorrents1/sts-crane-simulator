@@ -1142,7 +1142,25 @@ function init3d(){
   const BOXG=new T3.BoxGeometry(2.38,2.53,12.1);BOXG.translate(0,1.28,0);
   const boxMesh=c=>{const m=new T3.Mesh(BOXG,mat(c,true));m.castShadow=m.receiveShadow=true;return m};
   const m4=new T3.Matrix4();
-  const inst=(par,g0,material,list)=>{const im=new T3.InstancedMesh(g0,material,list.length);list.forEach((p,i)=>{m4.makeTranslation(p[0],p[1],p[2]);im.setMatrixAt(i,m4)});im.castShadow=im.receiveShadow=true;im.frustumCulled=false;par.add(im);return im};
+  /* instanced boxes: each set has its own copy of the shape with a bounding sphere round all of its instances, so it is culled
+     when out of view (dispose the copy with the set) */
+  const inst=(par,g0,material,list)=>{const g=g0.clone(),im=new T3.InstancedMesh(g,material,list.length);list.forEach((p,i)=>{m4.makeTranslation(p[0],p[1],p[2]);im.setMatrixAt(i,m4)});
+    if(!g0.boundingSphere)g0.computeBoundingSphere();const c0=g0.boundingSphere.center;
+    g.boundingSphere=new T3.Sphere().setFromPoints(list.map(p=>new T3.Vector3(p[0]+c0.x,p[1]+c0.y,p[2]+c0.z)));g.boundingSphere.radius+=g0.boundingSphere.radius;
+    im.castShadow=im.receiveShadow=true;im.frustumCulled=true;par.add(im);return im}; /* r128 turns culling off for instanced meshes */
+  /* instanced meshes get materials of their own: in r128 a material that switches between an instanced and a plain mesh has its
+     program state rebuilt every time (garbage every frame) */
+  const matI=(c,r)=>mats['i'+c+(r?'r':'')]||(mats['i'+c+(r?'r':'')]=new T3.MeshLambertMaterial({color:c,map:r?rib:null}));
+  /* one draw for a rigid group: its plain parts (direct children, untextured, opaque) merged into one mesh coloured per vertex.
+     Lambert lights per vertex, so it looks the same. Sub-groups (a flipper, a cone that comes and goes) stay as they are.
+     The cached boxes from geo() are shared: copy before moving them. */
+  const VC=new T3.MeshLambertMaterial({vertexColors:true}),ap=(A,a)=>{for(let i=0;i<a.length;i++)A.push(a[i])};
+  function bake(g,mt=VC){const P=[],N=[],K=[],ms=g.children.filter(m=>m.isMesh&&!m.isInstancedMesh&&!Array.isArray(m.material)&&!m.material.map&&!m.material.transparent&&!m.material.vertexColors);
+    if(ms.length<2)return null;let cast=false;
+    ms.forEach(m=>{m.updateMatrix();const b=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()).applyMatrix4(m.matrix),c=m.material.color,n=b.attributes.position.count;
+      ap(P,b.attributes.position.array);ap(N,b.attributes.normal.array);for(let i=0;i<n;i++)K.push(c.r,c.g,c.b);b.dispose();cast=cast||m.castShadow;g.remove(m)});
+    const b=new T3.BufferGeometry();b.setAttribute('position',new T3.Float32BufferAttribute(P,3));b.setAttribute('normal',new T3.Float32BufferAttribute(N,3));b.setAttribute('color',new T3.Float32BufferAttribute(K,3));
+    const o=new T3.Mesh(b,mt);o.castShadow=cast;o.receiveShadow=true;g.add(o);return o}
   const ST=new T3.Group();sc.add(ST);
   /* our crane's structure, trolley, spreader and ropes sit in TOP, so a damaged leg can lean the lot and a topple can take it over */
   const CRN=new T3.Group(),TOP=new T3.Group();TOP.matrixAutoUpdate=false;
@@ -1183,7 +1201,7 @@ function init3d(){
     const m=new T3.Mesh(new T3.PlaneGeometry(1.9,1.9),new T3.MeshBasicMaterial({map:new T3.CanvasTexture(cv),transparent:true,depthWrite:false,opacity:.85}));
     m.rotation.order='YXZ';m.rotation.y=-Math.PI/2;m.rotation.x=-Math.PI/2;m.position.set(x,0.05,-9.6);ST.add(m)});
   /* twistlock stands with the lashers' huts, cone bins and painted safe spots: ours and the crane next door's (bay 65).
-     Instanced, so the lot costs a dozen draw calls. */
+     Baked with the rest of the static quay below. */
   {const SG='#8d8b84',RDc='#b8402e',L=[],Q=(k,a)=>(L[k]=L[k]||[]).push(a);
     [0,65].forEach(z0=>{
       [-1,1].forEach(sx=>Q(0,[SX+sx*1.15,STH-0.11,z0]));
@@ -1198,7 +1216,7 @@ function init3d(){
     const GS=[geo(0.22,0.22,12.8),geo(2.52,0.14,0.16),geo(0.18,STH-0.22,0.18),geo(0.5,0.14,0.5),geo(2.4,2.6,3.4),geo(2.6,0.14,3.6),geo(0.9,2.05,0.06),geo(0.9,0.6,0.06),geo(0.06,0.7,1.8),
       geo(1.1,0.9,1.1),geo(0.98,0.06,0.98),geo(0.1,0.02,1.5),geo(1.5,0.02,0.1)];
     const MS=[SG,SG,SG,RDc,'#eef0ec','#c9ccca','#59626a','#3d5566','#3d5566','#3b4146','#6b6e70','#e8bf1e','#e8bf1e'];
-    L.forEach((l,k)=>inst(ST,GS[k],mat(MS[k]),l))}
+    L.forEach((l,k)=>{if(k===10)return;const im=inst(ST,GS[k],mat(MS[k]),l);if([6,7,8,11,12].includes(k))im.castShadow=false})}
   [0,-30.5].forEach(x=>add(ST,0.3,0.16,2816,x,0.08,0,'#3b3f44',false));
   /* our ship's hull, in its real plan: 48.2 m beam from z -188 to +100, the bow flaring in to the stem at +140, a slightly narrower
      flat transom at -200 (340 m overall). A red antifouling band shows above the water, dark blue topsides to the main deck */
@@ -1233,13 +1251,28 @@ function init3d(){
   const cstP=new Float32Array(192),cstG=new T3.BufferGeometry();cstG.setAttribute('position',new T3.BufferAttribute(cstP,3));stayLines(null,0,cstP);
   const cstL=new T3.LineSegments(cstG,new T3.LineBasicMaterial({color:'#e9edf0'}));cstL.frustumCulled=false;
   const PARTS=[CB1,CB2,cstL,...CLG.flat()];
+  /* one draw per crane piece (frame, boom halves, lower-leg halves): the wreck still poses each piece by its group */
+  [CRN,CB1,CB2,...CLG.flat()].forEach(g=>bake(g));
+  /* the static quay and ship parts: three meshes (shadow casters, the textured trench grates, the rest) instead of ~50 draws a
+     pass. The paving (vertex colours) and the lane numbers (see-through) stay as they are. */
+  {ST.updateMatrixWorld(true);const bk={},m=new T3.Matrix4();
+    const put=(o,M)=>{const mt=Array.isArray(o.material)?null:o.material,k=o.castShadow?'c':mt&&mt.map?'g':'r',b=bk[k]||(bk[k]={p:[],n:[],c:[],u:[],map:k==='g'?mt.map:null});
+      const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(M),P=g.attributes.position.array,N=g.attributes.normal.array,U=g.attributes.uv;
+      for(const gr of mt?[{start:0,count:g.attributes.position.count,materialIndex:0}]:g.groups){const c=(mt||o.material[gr.materialIndex]).color;
+        for(let i=gr.start;i<gr.start+gr.count;i++){b.p.push(P[3*i],P[3*i+1],P[3*i+2]);b.n.push(N[3*i],N[3*i+1],N[3*i+2]);b.c.push(c.r,c.g,c.b);if(k==='g')b.u.push(U.getX(i),U.getY(i))}}
+      g.dispose()};
+    ST.children.slice().forEach(o=>{const mt=Array.isArray(o.material)?o.material[0]:o.material;if(!o.isMesh||mt.vertexColors||mt.transparent)return;
+      if(o.isInstancedMesh)for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);put(o,m.premultiply(o.matrixWorld))}else put(o,o.matrixWorld);ST.remove(o)});
+    for(const k in bk){const b=bk[k],g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T3.Float32BufferAttribute(b.n,3));
+      g.setAttribute('color',new T3.Float32BufferAttribute(b.c,3));if(b.map)g.setAttribute('uv',new T3.Float32BufferAttribute(b.u,2));
+      const o=new T3.Mesh(g,b.map?new T3.MeshLambertMaterial({map:b.map,vertexColors:true}):VC);o.castShadow=k==='c';o.receiveShadow=true;ST.add(o)}}
   ST.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});ST.updateMatrixWorld(true);CRN.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});PARTS.forEach(g=>g.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false}));
   const bay=new T3.Group(),laneG=new T3.Group(),scG=new T3.Group(),trol=new T3.Group(),cab=new T3.Group(),spr=new T3.Group();TOP.add(CRN,trol,spr,...PARTS);sc.add(bay,laneG,scG,TOP);trol.add(cab);
   add(trol,6,2.6,14.4,0,TY+0.9,0,'#f3f5f7');
   const bar='#1c232a';
   [-0.95,0.95].forEach(z=>{add(cab,2.1,0.07,0.07,0.6,-1.25,z,bar,false);add(cab,0.07,2.4,0.07,1.65,-0.05,z,bar,false);add(cab,0.07,2.4,0.07,-0.45,-0.05,z,bar,false)});
   [-0.45,1.65].forEach(x=>add(cab,0.07,0.07,1.97,x,-1.25,0,bar,false));
-  add(cab,0.07,0.07,1.97,1.65,1.15,0,bar,false);add(cab,0.07,0.07,1.97,1.65,-0.35,0,bar,false);
+  add(cab,0.07,0.07,1.97,1.65,1.15,0,bar,false);add(cab,0.07,0.07,1.97,1.65,-0.35,0,bar,false);bake(cab);
   cab.position.set(-C.cd,TY-C.ce,0);
   /* the cab inside, after modern STS cabs (cab makers' sheets, ISO 7752-5, PEMA's cab guidance): black window frames, a dark lining
      so the glass doesn't reflect, the suspended seat's armrest consoles with the master controllers and their buttons, the CMS touch
@@ -1291,11 +1324,11 @@ function init3d(){
   [-1.05,1.05].forEach(x=>add(spr,0.32,0.5,12.1,x,0.25,0,Y1));
   [-5.9,5.9].forEach(z=>add(spr,2.44,0.5,0.36,0,0.25,z,Y1));
   add(spr,2.2,0.6,3.4,0,0.6,0,'#e2a614');add(spr,1.6,1.1,2.8,0,1.45,0,'#3d4650');
-  [-1.05,1.05].forEach(x=>[-5.9,5.9].forEach(z=>add(spr,0.2,0.14,0.2,x,-0.07,z,'#222',false)));
+  [-1.05,1.05].forEach(x=>[-5.9,5.9].forEach(z=>add(spr,0.2,0.14,0.2,x,-0.07,z,'#222',false)));bake(spr);
   const load=boxMesh(COLS[0]);load.position.y=-TIER;spr.add(load);
   /* the cones in the box's bottom castings (on the box while it is on the spreader) */
   const coneG=new T3.ConeGeometry(0.075,0.13,8);coneG.rotateX(Math.PI);
-  const cone=(par,x,y,z)=>{const g=new T3.Group();add(g,0.15,0.09,0.24,0,0,0,'#2c3034',false);const c=new T3.Mesh(coneG,mat('#2c3034'));c.position.y=-0.11;g.add(c);g.position.set(x,y,z);par.add(g);return g};
+  const cone=(par,x,y,z)=>{const g=new T3.Group();add(g,0.15,0.09,0.24,0,0,0,'#2c3034',false);const c=new T3.Mesh(coneG,mat('#2c3034'));c.position.y=-0.11;g.add(c);bake(g);g.position.set(x,y,z);par.add(g);return g};
   const cones=[-1,1].flatMap(sz=>[-1,1].map(sx=>cone(spr,sx*1.08,-TIER-0.05,sz*5.95)));
   /* damage on the box's waterside face where the foreman inspects it: scraped-off paint, a rusty dent, and (heavy) a buckled
      crease; then his red DAMAGED tag */
@@ -1309,26 +1342,26 @@ function init3d(){
     /* heavy: a wider buckled area with creases running off it and the bottom rail bent */
     const m3=sh(0.2),m4=sh(0.55);ov(dentH,m3,1.4,1.7,1.0,4.1,0,0.003);
     [[1.3,0.5,0.5],[0.75,-0.4,0.7],[1.0,1.0,1.4],[1.55,-0.9,1.1]].forEach(([y,r,l])=>ov(dentH,m4,0.05,l,y,4.15,r,0.005));
-    add(dentH,0.06,0.16,1.4,fx+0.03,y0+0.12,4.1,'#5a5550',false)}
-  {const fx=HW+0.012,y0=-TIER;add(tag,0.03,0.4,0.28,fx+0.01,y0+1.75,3.45,'#d23a2a',false);add(tag,0.035,0.08,0.22,fx+0.012,y0+1.82,3.45,'#f4f4f0',false);add(tag,0.035,0.05,0.16,fx+0.012,y0+1.65,3.45,'#f4f4f0',false)}
+    add(dentH,0.06,0.16,1.4,fx+0.03,y0+0.12,4.1,'#5a5550',false);bake(dent)}
+  {const fx=HW+0.012,y0=-TIER;add(tag,0.03,0.4,0.28,fx+0.01,y0+1.75,3.45,'#d23a2a',false);add(tag,0.035,0.08,0.22,fx+0.012,y0+1.82,3.45,'#f4f4f0',false);add(tag,0.035,0.05,0.16,fx+0.012,y0+1.65,3.45,'#f4f4f0',false);bake(tag)}
   /* the lashers: hi-vis shirts with silver tape, navy work pants, hard hats (the foreman's white) */
   function person(hat){
     const g=new T3.Group(),b=new T3.Group(),HV='#ff7518',PN='#1f2b45',RF='#d9e0e4',SK='#c99272',BT='#2a2420';g.add(b);
-    const leg=x=>{const l=new T3.Group();l.position.set(x,0.95,0);add(l,0.17,0.88,0.19,0,-0.44,0,PN);add(l,0.17,0.1,0.3,0,-0.9,0.05,BT);b.add(l);return l};
+    const leg=x=>{const l=new T3.Group();l.position.set(x,0.95,0);add(l,0.17,0.88,0.19,0,-0.44,0,PN);add(l,0.17,0.1,0.3,0,-0.9,0.05,BT);bake(l);b.add(l);return l};
     const lL=leg(-0.11),lR=leg(0.11);
     add(b,0.46,0.64,0.27,0,1.27,0,HV);add(b,0.47,0.06,0.28,0,1.12,0,RF);add(b,0.47,0.06,0.28,0,1.36,0,RF);
     const hd=new T3.Group();hd.position.y=1.61;b.add(hd);
-    add(hd,0.2,0.22,0.22,0,0.11,0,SK);add(hd,0.28,0.12,0.3,0,0.25,0.01,hat);add(hd,0.32,0.03,0.38,0,0.2,0.04,hat);add(hd,0.16,0.04,0.02,0,0.14,0.115,'#1d2228',false);
-    const arm=x=>{const a=new T3.Group();a.position.set(x,1.54,0);add(a,0.12,0.62,0.13,0,-0.3,0,HV);add(a,0.13,0.05,0.14,0,-0.42,0,RF);add(a,0.11,0.12,0.12,0,-0.66,0,'#7a7d78');
+    add(hd,0.2,0.22,0.22,0,0.11,0,SK);add(hd,0.28,0.12,0.3,0,0.25,0.01,hat);add(hd,0.32,0.03,0.38,0,0.2,0.04,hat);add(hd,0.16,0.04,0.02,0,0.14,0.115,'#1d2228',false);bake(hd);
+    const arm=x=>{const a=new T3.Group();a.position.set(x,1.54,0);add(a,0.12,0.62,0.13,0,-0.3,0,HV);add(a,0.13,0.05,0.14,0,-0.42,0,RF);add(a,0.11,0.12,0.12,0,-0.66,0,'#7a7d78');bake(a);
       const c=cone(a,0,-0.75,0.06);c.visible=false;b.add(a);return{a,c}};
     const aL=arm(-0.3),aR=arm(0.3);
     /* the foreman's kit: clipboard with the report sheet, a pen, his phone with its flash */
     const clip=new T3.Group();clip.position.set(0,-0.72,0.08);aL.a.add(clip);add(clip,0.3,0.02,0.38,0,0,0,'#8a5a2b',false);add(clip,0.25,0.026,0.3,0,0,0.02,'#f4f2ea',false);
-    add(clip,0.12,0.03,0.04,0,0.002,-0.17,'#b8bcc0',false);[0.08,0.02,-0.04,-0.1].forEach(z=>add(clip,0.18,0.03,0.012,0.01,0.004,z+0.02,'#8c96a0',false));add(clip,0.06,0.03,0.05,0.06,0.004,-0.12,'#d23a2a',false);
+    add(clip,0.12,0.03,0.04,0,0.002,-0.17,'#b8bcc0',false);[0.08,0.02,-0.04,-0.1].forEach(z=>add(clip,0.18,0.03,0.012,0.01,0.004,z+0.02,'#8c96a0',false));add(clip,0.06,0.03,0.05,0.06,0.004,-0.12,'#d23a2a',false);bake(clip);
     const pen=new T3.Group();pen.position.set(0,-0.74,0.06);aR.a.add(pen);add(pen,0.02,0.16,0.02,0,-0.04,0,'#1d3f8a',false);
     const ph=new T3.Group();ph.position.set(0,-0.73,0.07);aR.a.add(ph);add(ph,0.09,0.16,0.02,0,0,0,'#15181c',false);
     const fl=new T3.Sprite(FLASH);fl.scale.set(1.1,1.1,1);fl.position.set(0,0.04,0.06);ph.add(fl);
-    clip.visible=pen.visible=ph.visible=fl.visible=false;
+    clip.visible=pen.visible=ph.visible=fl.visible=false;bake(b);
     return{g,b,hd,lL,lR,aL,aR,clip,pen,ph,fl};
   }
   const FLASH=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=64;const c2=cv.getContext('2d'),gr=c2.createRadialGradient(32,32,0,32,32,32);
@@ -1370,14 +1403,15 @@ function init3d(){
     const b=add(hd,0.62,fl,PT,-sx*0.27,-FD+FH/2,zi+sz*FG/2,GR);b.rotation.x=-sz*fa; /* end plate, flare */
     add(hd,0.2,0.62+0.3,0.2,sx*(FCL+0.12),0.62-0.45,sz*(FCL+0.12),GD);            /* arm up to the hinge */
     add(hd,0.34,0.16,0.34,sx*0.03,0.62,sz*0.06,GD,false);                          /* hinge boss */
+    bake(hd);
     const stow=-sz*(Math.PI-0.28);pv.rotation.x=stow;flips.push({pv,s:sx,stow,a:stow});
   }));
   const rgeo=new T3.CylinderGeometry(0.018,0.018,1,6),rmat=new T3.MeshLambertMaterial({color:'#3a3f45'});
   /* the other player's bay (bay 65, hatch cover on) and lanes, rebuilt when their state changes */
   const cov65=add(ST,47.4,0.8,12.4,SHX,DECK-0.4,65,'#5d6670');cov65.visible=false;const rbay=new T3.Group();sc.add(rbay);
-  function rbay3d(){rbay.clear();const on=!!(RM.rows&&NET.conn);cov65.visible=on;if(!on)return;
+  function rbay3d(){rbay.children.forEach(c=>{if(c.isInstancedMesh){c.dispose();c.geometry.dispose()}});rbay.clear();const on=!!(RM.rows&&NET.conn);cov65.visible=on;if(!on)return;
     const by={};RM.rows.forEach(r=>{for(let i=0;i<r.n;i++)(by[r.c[i]]=by[r.c[i]]||[]).push([r.x,DECK+i*TIER,65])});
-    Object.entries(by).forEach(([c,l])=>inst(rbay,BOXG,mat(c,true),l));
+    Object.entries(by).forEach(([c,l])=>inst(rbay,BOXG,matI(c,true),l));
     (RM.lanes||[]).forEach((c,i)=>{if(c){const b=boxMesh(c);b.position.set(LANES[i],0,65);rbay.add(b)}})}
   const ropes=Array.from({length:8},()=>{const m=new T3.Mesh(rgeo,rmat);TOP.add(m);return m});
   /* the lower half of each rope when it's slack and bows out (hidden otherwise) */
@@ -1403,7 +1437,7 @@ function init3d(){
   {const tm=new T3.MeshBasicMaterial({color:'#ffc928'});
     [1,-1].forEach(sx=>[1,-1].forEach(sz=>{
       const a=new T3.Mesh(geo(0.2,0.04,2.4),tm);a.position.set(sx*1.12,0,sz*4.9);tgt.add(a);
-      const b=new T3.Mesh(geo(0.9,0.04,0.2),tm);b.position.set(sx*0.77,0,sz*6.0);tgt.add(b)}))}
+      const b=new T3.Mesh(geo(0.9,0.04,0.2),tm);b.position.set(sx*0.77,0,sz*6.0);tgt.add(b)}));bake(tgt,new T3.MeshBasicMaterial({vertexColors:true}))}
   const wheel=new T3.CylinderGeometry(0.62,0.62,0.4,14);wheel.rotateZ(Math.PI/2);
   /* straddle carrier: two legs either side of the lane, a top frame, cab up top, and a spreader that carries the box between the legs */
   function sc3d(){
@@ -1415,7 +1449,7 @@ function init3d(){
       [-4.1,-1.4,1.4,4.1].forEach(z=>{const w=new T3.Mesh(wheel,mat('#151515'));w.position.set(s*2.0,0.62,z);w.castShadow=true;g0.add(w)});
     });
     [-3.6,3.6].forEach(z=>add(g0,4.2,0.6,0.6,0,9.3,z,SR));
-    add(g0,1.6,1.6,1.8,1.4,10.4,3.3,SC);add(g0,1.5,0.8,0.05,1.4,10.6,4.21,'#22303b',false);
+    add(g0,1.6,1.6,1.8,1.4,10.4,3.3,SC);add(g0,1.5,0.8,0.05,1.4,10.6,4.21,'#22303b',false);bake(g0);
     const hs=new T3.Group();g0.add(hs);
     add(hs,2.44,0.32,12.1,0,0.16,0,'#f0b81c');
     const cb=boxMesh(COLS[0]);cb.position.y=-TIER;hs.add(cb);
@@ -1426,9 +1460,9 @@ function init3d(){
     S.lanes.forEach(l=>{if(l.box){const b=boxMesh(l.box);b.position.set(l.x,0,0);laneG.add(b)}});
   }
   function bay3d(){
-    bay.children.forEach(c=>c.dispose&&c.dispose());bay.clear();
+    bay.children.forEach(c=>{c.dispose();c.geometry.dispose()});bay.clear();
     const by={};S.rows.forEach(r=>{const dx=rowDx(r);for(let i=0;i<r.n;i++)(by[r.c[i]]=by[r.c[i]]||[]).push([r.x+(dx&&i>=r.sk?dx:0),DECK+i*TIER,0])});
-    Object.entries(by).forEach(([c,l])=>inst(bay,BOXG,mat(c,true),l));
+    Object.entries(by).forEach(([c,l])=>inst(bay,BOXG,matI(c,true),l));
   }
   /* scenery: sky, sea, the rest of the terminal, the city around it. Built to stay cheap on a phone: the static parts are
      merged into a handful of meshes with baked vertex colours, nothing here casts shadows, and the moving bits (gulls, tugs,
@@ -1860,12 +1894,22 @@ function init3d(){
       fmat.uniforms.sc.value=R.getDrawingBufferSize(_v2).y/(2*Math.tan(cam.fov*Math.PI/360));fxStep(dt);dbStep(dt);
     }
     const camF=new T3.PerspectiveCamera(60,1,150,9000);camF.layers.set(1);
+    /* the shadow map's own pass: a camera on layer 0 (so it finds the same casters as the near pass) looking at nothing */
+    const camS=new T3.PerspectiveCamera(1,1,1,2);camS.position.set(0,-5000,0);camS.updateMatrixWorld();
     R.shadowMap.autoUpdate=false;R.setClearColor(sky);
+    /* the far pass is needed only when something past its near plane (150 m) is above the water. Looking down (the normal view)
+       the near pass covers every pixel, so it is skipped. Two passes for the first frames so the far shaders are built at boot. */
+    const _nc=new T3.Vector3();let warm=3;
+    function farSeen(){if(warm>0){warm--;return true}camF.updateMatrixWorld();
+      for(let i=0;i<4;i++){_nc.set(i&1?1:-1,i&2?1:-1,-1).unproject(camF);if(_nc.y>SEA-0.5)return true}return false}
     function draw(cam){
       if(camF.fov!==cam.fov||camF.aspect!==cam.aspect){camF.fov=cam.fov;camF.aspect=cam.aspect;camF.updateProjectionMatrix()}
       camF.position.copy(cam.position);camF.quaternion.copy(cam.quaternion);
-      R.autoClear=true;R.render(sc,camF);
-      R.autoClear=false;R.clearDepth();R.shadowMap.needsUpdate=true;R.render(sc,cam);R.autoClear=true}
+      R.shadowMap.needsUpdate=true;R.autoClear=true;
+      /* shadows drawn before the screen is touched: switching to the shadow map part way through the screen costs a store and
+         reload of the whole screen on a phone's GPU */
+      if(farSeen()){R.render(sc,camS);R.autoClear=false;R.render(sc,camF);R.clearDepth()}
+      R.render(sc,cam);R.autoClear=true}
     return{update,draw,collapse,rcFocus,rcDone,fxEv,get rc(){return RW}};
   }
   const scn=scenery3d();
@@ -2123,7 +2167,7 @@ function init3d(){
   }
   const smk=smoke3d();
   return{R,sc,cam,cabIn,ropes2,mm:new T3.Vector3(),boxMesh,mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,cones,dent,dentH,tag,crew3d,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,wreckPose,camM,
-    v:new T3.Vector3(),up:new T3.Vector3(0,1,0),a:new T3.Vector3(),b:new T3.Vector3(),d:new T3.Vector3()};
+    v:new T3.Vector3(),v2:new T3.Vector2(),up:new T3.Vector3(0,1,0),a:new T3.Vector3(),b:new T3.Vector3(),d:new T3.Vector3()};
 }
 function rebuild3d(){
   if(!G)return;
@@ -2131,7 +2175,8 @@ function rebuild3d(){
 }
 function resize3d(){
   const v=$('view');VW=v.clientWidth||1;VH=v.clientHeight||1;
-  if(!G)return;G.R.setPixelRatio(PF.dpr);G.R.setSize(VW,VH,false);G.cam.aspect=VW/VH;G.cam.fov=VW/VH<1?80:58;G.cam.updateProjectionMatrix();
+  if(!G)return;const sz=G.R.getSize(G.v2);if(sz.x!==VW||sz.y!==VH||G.R.getPixelRatio()!==PF.dpr)G.R.setDrawingBufferSize(VW,VH,PF.dpr); /* only when it changed: it reallocates the screen */
+  G.cam.aspect=VW/VH;G.cam.fov=VW/VH<1?80:58;G.cam.updateProjectionMatrix();
 }
 const RT=[[0.9,1.5],[0.9,2.1],[-0.9,1.5],[-0.9,2.1],[0.9,-1.5],[0.9,-2.1],[-0.9,-1.5],[-0.9,-2.1]];
 const RB=[[0.45,0.8],[0.45,1.1],[-0.45,0.8],[-0.45,1.1],[0.45,-0.8],[0.45,-1.1],[-0.45,-0.8],[-0.45,-1.1]];
@@ -2246,9 +2291,16 @@ const STEP=1/240;let acc=0,last=0,hudT=0;
 function perf(ms){
   if(ms<3||ms>250)return;PF.buf.push(ms);if(PF.buf.length>120)PF.buf.shift();
   PF.t+=ms;if(PF.t<1000||PF.buf.length<30)return;PF.t=0;
-  const s=PF.buf.slice().sort((a,b)=>a-b),p10=s[Math.floor(s.length*0.1)],med=s[Math.floor(s.length/2)];
+  const s=PF.buf.slice().sort((a,b)=>a-b),p10=s[Math.floor(s.length*0.1)],med=s[Math.floor(s.length/2)],p90=s[Math.floor(s.length*0.9)];
   PF.hz=Math.max(PF.hz,1000/p10);PF.fps=1000/med;
-  if((med>p10*1.4||PF.fps<45)&&PF.dpr>1&&G){PF.dpr=Math.max(1,+(PF.dpr-0.25).toFixed(2));PF.buf=[];resize3d()}
+  /* a steady slow cadence may be a frame cap (Low Power Mode holds 30 fps), which fewer pixels can't help. There each drop is a
+     test: keep stepping down until the frame rate rises; if it never does, go back to the start and leave it there */
+  const steady=p90<p10*1.15&&p10>25,step=()=>{PF.dpr=Math.max(1,+(PF.dpr-0.25).toFixed(2));PF.buf=[];resize3d()};
+  if(PF.probe){const pr=PF.probe;
+    if(PF.fps>=pr.fps*1.15||!steady)PF.probe=null;
+    else if(PF.dpr<=1){PF.probe=null;PF.dpr=pr.dpr;PF.cap=true;PF.buf=[];resize3d();return}
+    else{step();return}}
+  if((med>p10*1.4||PF.fps<45)&&PF.dpr>1&&G&&!(steady&&PF.cap)){if(steady)PF.probe={dpr:PF.dpr,fps:PF.fps};step()}
 }
 /* sound: all synthesised, no audio files. Phones only allow sound after a touch, so it starts on the first one, and it
    follows the phone's Silent mode. No motor hum: from the cab a trolley run is steel wheels rolling, the cab rattling,
@@ -2561,6 +2613,7 @@ function boot(data){
   G=init3d();
   if(G)G.smk.M.onEnd=endSmoke;else $('smokeBtn').hidden=true;
   resize3d();newScene();
+  if(G)G.R.compile(G.sc,G.cam); /* every shader built now, not at the first smoke break or collapse */
   if(!G)note('This device could not start 3D graphics.','bad',60000);
   else note('Put a thumb anywhere on a stick and slide. Left: pull back to hoist, push to lower. Right: push for out. Drag the view to look around.','',6000);
   requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame)});
