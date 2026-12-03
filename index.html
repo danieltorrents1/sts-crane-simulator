@@ -1337,8 +1337,8 @@ const SND=(()=>{
     else if(!trB&&Math.abs(S.V)<0.003&&!cT){tS+=h;if(tS>0.3){trB=true;SFX.brakeOn()}}else tS=0;
     /* hoist: rope speed against the empty-hook top speed; heavier and a touch darker with a box on */
     const sh=Math.min(1,Math.abs(S.hv)/(C.heu/60)),dn=S.hv<0;
-    set(ho.bp.frequency,(dn?1300:1050)+1500*sh-(S.laden?200:0));set(ho.lfo.frequency,1.5+9*sh);
-    set(ho.g.gain,(dn?0.36:0.3)*Math.sqrt(sh)*(S.laden?1.15:1),0.1);set(ho.rg.gain,0.3*sh*(S.laden?1.3:1),0.12);
+    set(ho.bp.frequency,(dn?1100:900)+1100*sh-(S.laden?150:0));set(ho.lfo.frequency,1.5+9*sh);
+    set(ho.g.gain,(dn?0.085:0.075)*Math.sqrt(sh)*(S.laden?1.15:1),0.1);set(ho.rg.gain,0.1*sh*(S.laden?1.3:1),0.12);
     if(hoB&&Math.abs(S.hv)>0.004){hoB=false;hS=0;SFX.brakeOff()}
     else if(!hoB&&Math.abs(S.hv)<0.003){hS+=h;if(hS>0.3){hoB=true;SFX.brakeOn()}}else hS=0;
     /* wind: a touch of it in the cab, more out on the walkway, in slow gusts */
