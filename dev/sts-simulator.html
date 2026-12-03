@@ -250,7 +250,11 @@ const $=id=>document.getElementById(id);
 /* heights from the ZPMC manual: lift 42 m above rail, cab access landing 45.2 m, machinery house 50.5 m.
    TY: trolley (ropes leave its sheaves at TY-0.5). The headblock sheaves sit 2 m above the spreader twistlocks and the ropes
    hang parallel, so the spreader moves like a pendulum of length L hung from PV = TY-0.5-2: 6.5 m of rope at full lift. */
-const g=9.81,TY=51,PV=TY-2.5,TIER=2.59,HW=1.22,DECK=7,CHAS=1.5,SILL=15,SILLB=14,TIE=15;
+const g=9.81,TY=51,PV=TY-2.5,TIER=2.59,HW=1.22,DECK=15,CHAS=1.5,SILL=15,SILLB=14,TIE=15;
+/* the ship and the water (research, 2026-12): a 19-row ship has a 48.2 m beam (hull sides HX0..HX1 about the row centre 30.02); loaded
+   to 13 m it shows ~16.4 m of freeboard: main deck MDK, coamings and pontoon hatch covers on top, the stacking plane DECK 15 m above
+   the quay. SEA: the water 4 m below the quay (Brisbane quays are 4-6 m above low water; mid tide) */
+const SEA=-4,HX0=5.92,HX1=54.12,MDK=DECK-2.6,SHX=30.02;
 /* SILL: top of the waterside sill beam; SILLB: the back (landside) sill beam, a bit lower; TIE: clear height under the portal
    ties along each side of the crane, so machinery can drive through under them */
 /* tt/tdt: seconds to full trolley speed and to stop from it. hl/he: lowering speed with a box/empty; hlu/heu: hoisting up. Top speeds are half again the crane's 90/180
@@ -300,7 +304,7 @@ function toast(html){$('msg').hidden=true;const el=$('toast');el.innerHTML=html;
 /* game state */
 function rebuild(){buildObs();rebuild3d()}
 function buildObs(){
-  const o=[{x0:-999,x1:999,top:-2,n:'the water'},{x0:-999,x1:3,top:0,n:'the quay'},{x0:4,x1:56,top:DECK,n:'the deck'},{x0:4,x1:5,top:DECK+1.6,n:'the hatch coaming'},{x0:55,x1:56,top:DECK+1.6,n:'the hatch coaming'},
+  const o=[{x0:-999,x1:999,top:SEA-14,n:'the seabed'},{x0:-999,x1:3,top:0,n:'the quay'},{x0:HX0,x1:HX1,top:MDK,n:"the ship's side"},{x0:6.08,x1:53.94,top:DECK-0.8,n:'the hatch coaming'},{x0:6.3,x1:53.7,top:DECK,n:'the hatch cover'},{x0:HX0,x1:HX0+0.2,top:MDK+1,n:"the ship's rail"},{x0:HX1-0.2,x1:HX1,top:MDK+1,n:"the ship's rail"},
     {x0:-0.9,x1:0.9,top:SILL,n:'the sill beam'},{x0:-31.4,x1:-29.6,top:SILLB,n:'the sill beam'},
     {x0:-31.3,x1:-29.7,top:CRIB,n:'the crib'},{x0:SX-1.3,x1:SX+1.3,top:STH,n:'the twistlock stand'}];
   S.rows.forEach((r,i)=>{if(!r.n)return;const n='the row '+(i+1)+' stack',dx=rowDx(r);
@@ -477,7 +481,7 @@ function newScene(){
   if(mode==='catch')startCatch();
   else{
     S.laden=false;S.drill=null;S.phase='pick';chooseJob();setTarget();
-    S.X=isDis()?S.target.x-6:S.target.x+8;S.L=Math.max(18,PV-C.lift);S.th=0;S.om=0;newCyc(null);
+    S.X=isDis()?S.target.x-6:S.target.x+8;S.L=Math.max(PV-C.lift,PV-(DECK+Math.max(...S.rows.map(r=>r.n))*TIER+4));/* start 4 m above the tallest stack */S.th=0;S.om=0;newCyc(null);
     $('coach').textContent=isDis()?(mode==='tier'?'Tiering off: every stack is 8 high, all 40s. Take the top tier from the river side back toward the road, one row at a time, then the next tier down. ':'')+'Land on the box marked in yellow and lock it. It comes off with its cones in, so land it on the twistlock stand by the landside legs and hold it there while the lashers pull them, then set it down in the marked lane out the back. Sound the siren on the way so the lashers are ready when it lands.':'Pick the box from the marked lane out the back, land it on the twistlock stand so the lashers can fit its cones, then land it on the yellow-marked spot on deck. Sound the siren on the way so the lashers are ready. Straddle carriers drop the next box in a lane while you are on the ship.';
   }
   $('lockBtn').hidden=$('flW').hidden=$('flL').hidden=$('hornBtn').hidden=mode==='catch';
@@ -618,7 +622,7 @@ function debrisStep(h){
       let N=1.5e4*dl-850*vn;if(N<0)N=0;const ft=-Math.max(-0.4*N,Math.min(0.4*N,400*vt)),Fx=N*nx+ft*ny,Fy=N*ny-ft*nx;fx+=Fx;fy+=Fy;tq+=rx*Fy-ry*Fx;
       if(!d.hit&&vn<-2.5){d.hit=true;SND.ev(fl>DECK+0.5?'crunch':'thud',Math.min(1,0.3-vn/10));shake(0.25)}}
     d.wet=wkWet(d.x);
-    if(d.wet){const sub=Math.max(0,Math.min(DBH,-2-(d.y-DBH/2)));if(sub>0){fy+=10.05*DBW*12.2*sub-40*d.vy;fx-=40*d.vx;tq-=300*d.w;
+    if(d.wet){const sub=Math.max(0,Math.min(DBH,SEA-(d.y-DBH/2)));if(sub>0){fy+=10.05*DBW*12.2*sub-40*d.vy;fx-=40*d.vx;tq-=300*d.w;
       if(!d.spl){d.spl=true;SND.ev('splash',0.6);note('Box overboard: it fell over the side and is floating.','bad',5000)}}}
     d.vx+=fx/BOXM*h;d.vy+=fy/BOXM*h;d.w+=tq/DBI*h;d.x+=d.vx*h;d.y+=d.vy*h;d.a+=d.w*h;d.t+=h;
     if(Math.hypot(d.vx,d.vy)<0.05&&Math.abs(d.w)<0.05){d.calm+=h;if(d.calm>0.8&&!d.wet){d.rest=true;
@@ -735,7 +739,7 @@ function wreck(d,lean,floor,wet,spr){
   const KC=4e5,KR2=6e4,MU=0.6,CF=2e5;
   function contacts(){for(const b of BS){const n=b.pts.length;for(let i=0;i<n;i++){const q=b.pts[i];wp(b,q[0],q[1]);const X=P.x,Y=P.y;
     const vx=b.vx-b.w*(Y-b.y),vy=b.vy+b.w*(X-b.x);
-    if(wet(X)&&Y<-2){const wk=b.ne/n;F(b,X,Y,-250*wk*vx,(-250*vy+60)*wk);if(!b.tw[i]){b.tw[i]=1;if(vy<-1)ev('splash',X,-2,0.5*b.m/b.ne*vy*vy,{b:b.n})}}
+    if(wet(X)&&Y<SEA){const wk=b.ne/n;F(b,X,Y,-250*wk*vx,(-250*vy+60)*wk);if(!b.tw[i]){b.tw[i]=1;if(vy<-1)ev('splash',X,SEA,0.5*b.m/b.ne*vy*vy,{b:b.n})}}
     const fl=floor(X)+q[2];
     /* push out along the ground's normal, not straight up: a piece sliding into the steep side of the hull or a stack is pushed
        back off it, not launched upward; friction acts along the surface. Spring and damping are shared over the contact points */
@@ -748,7 +752,7 @@ function wreck(d,lean,floor,wet,spr){
   /* the spreader on its ropes: a weight on a string hung from the trolley, which rides whichever piece it is on */
   const sb=spr.X<=3?U:spr.X<=47?B1:B2,S={x:spr.x,y:spr.y,vx:0,vy:0,ld:spr.ld,b:sb,X:spr.X,L:0,rest:false,slack:false};
   wp(sb,S.X,TY-0.4);S.L=Math.max(1,Math.hypot(P.x-S.x,P.y-(S.y+0.5)));
-  function spreader(){wp(S.b,S.X,TY-0.4);const tx=P.x,ty=P.y;S.vy-=gr*H;if(wet(S.x)&&S.y<-2){S.vx*=0.97;S.vy*=0.97}
+  function spreader(){wp(S.b,S.X,TY-0.4);const tx=P.x,ty=P.y;S.vy-=gr*H;if(wet(S.x)&&S.y<SEA){S.vx*=0.97;S.vy*=0.97}
     S.x+=S.vx*H;S.y+=S.vy*H;
     const dx=S.x-tx,dy=S.y+0.5-ty,l=Math.hypot(dx,dy);S.slack=l<S.L-0.05;
     if(l>S.L){const ux=dx/l,uy=dy/l;S.x=tx+ux*S.L;S.y=ty+uy*S.L-0.5;const vr=S.vx*ux+S.vy*uy;if(vr>0){S.vx-=vr*ux;S.vy-=vr*uy}}
@@ -784,10 +788,11 @@ function wreck(d,lean,floor,wet,spr){
 
 /* the ground under a crane, across the quay: the quay, the sea off the quay edge and past the ship, the ship's deck and the
    stacks on it (rows: the bay's stacks). Edges are steep ramps, not cliffs, so steel sliding into a stack is pushed up it. */
-function wkFloor(rows){const N=360,tb=new Float32Array(N+1),h=x=>x<3?0:(x<4||x>56)?-15:DECK+(rows||[]).reduce((m,r)=>Math.abs(r.x-x)<1.25?Math.max(m,r.n):m,0)*TIER;
-  for(let i=0;i<=N;i++){const x=-10+i*0.25;let m=-99;for(let j=-24;j<=24;j++){const v=h(x+j*0.25)-Math.abs(j*0.25)*2.5;if(v>m)m=v}tb[i]=m}
-  return x=>x<-10||x>80?(x>56?-15:0):tb[Math.round((x+10)*4)]}
-const wkWet=x=>x>=3&&(x<4||x>56);
+function wkFloor(rows){const N=360,tb=new Float32Array(N+1),h=x=>x<3?0:(x<HX0||x>HX1)?SEA-14:(x<6.3||x>53.7)?MDK:DECK+(rows||[]).reduce((m,r)=>Math.abs(r.x-x)<1.25?Math.max(m,r.n):m,0)*TIER;
+  /* ramps don't reach across a hull side: the ship's sides are walls, the quay and the water keep their own floors */
+  for(let i=0;i<=N;i++){const x=-10+i*0.25;let m=-99;for(let j=-24;j<=24;j++){const xs=x+j*0.25;if((x<HX0)!==(xs<HX0)||(x>HX1)!==(xs>HX1))continue;const v=h(xs)-Math.abs(j*0.25)*2.5;if(v>m)m=v}tb[i]=m}
+  return x=>x<-10||x>80?(x>HX1?SEA-14:0):tb[Math.round((x+10)*4)]}
+const wkWet=x=>x>=3&&(x<HX0||x>HX1);
 
 /* the forestays as line segments for three.js (both sides of the boom), straight where nothing has happened */
 const WK_SA=[-12,TY+26],WK_SB=[[40,TY+2.5],[65,TY+2.5]],_s2=new Float32Array(18);
@@ -1079,6 +1084,10 @@ view.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;c
 const CAB_PHOTO='data:image/png;base64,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';
 /* 3D */
 let G=null,VW=1,VH=1;
+/* our ship, along z (bow toward +z): bays every 13 m (worked bay z 0, the crane next door's z 65), the deckhouse in the slot after bay 46
+   (z -52) and the funnel two bays further aft (z -91): a twin-island ship like the 19-row classes calling Brisbane */
+const SHIP={stem:140,stern:-200,house:-52,funnel:-91,bays:[117,104,91,78,65,52,39,26,13,0,-13,-26,-39,-65,-78,-104,-117,-130,-143,-156,-169,-182]};
+const shipHW=z=>z>100?24.1*Math.sqrt(Math.max(0,1-((z-100)/40)**2)):z<-188?24.1*(0.88+0.12*(z+200)/12):24.1; /* half beam at the deck */
 function init3d(){
   const T3=window.THREE;if(!T3)return null;
   let R;try{R=new T3.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance',stencil:false});if(!R.getContext())return null}catch(e){return null}
@@ -1104,7 +1113,7 @@ function init3d(){
   const ST=new T3.Group();sc.add(ST);
   /* our crane's structure, trolley, spreader and ropes sit in TOP, so a damaged leg can lean the lot and a topple can take it over */
   const CRN=new T3.Group(),TOP=new T3.Group();TOP.matrixAutoUpdate=false;
-  add(ST,0.5,4.104,2816,2.75,-2.048,0,'#7f868c',false);
+  add(ST,0.5,2.1-SEA,2816,2.75,(SEA-2.1)/2,0,'#7f868c',false); /* the quay wall, down into the water */
   /* the terminal's paving, from the quay edge back to the fence (x -340) and 580 m each way along the quay: 6 m concrete slabs
      with faint joints and the odd oil stain. Each 24 m pour gets its own shade and the roadways are darker, so it never reads as
      one tile repeated. Anything standing on it must be in the near pass: the far pass is drawn first and would be painted over.
@@ -1158,16 +1167,17 @@ function init3d(){
     const MS=[SG,SG,SG,RDc,'#eef0ec','#c9ccca','#59626a','#3d5566','#3d5566','#3b4146','#6b6e70','#e8bf1e','#e8bf1e'];
     L.forEach((l,k)=>inst(ST,GS[k],mat(MS[k]),l))}
   [0,-30.5].forEach(x=>add(ST,0.3,0.16,2816,x,0.08,0,'#3b3f44',false));
-  add(ST,52,15.4,200,30,-1.3,-10,'#3a4149');
-  add(ST,1,1.6,200,4.5,7.2,-10,'#4b535d');add(ST,1,1.6,200,55.5,7.2,-10,'#4b535d');
-  add(ST,40,24,12,30,18.4,-96,'#ecebe4');add(ST,40.3,1.2,12.3,30,26,-96,'#2b3640',false);add(ST,40.3,1.2,12.3,30,22,-96,'#2b3640',false);
-  const BAYS=[-78,-65,-52,-39,-26,-13,0,13,26,39,52,65,78];
-  BAYS.forEach(z=>z===65?add(ST,46,0.12,11.8,30,6.46,z,'#14181c',false):add(ST,48.5,0.6,12.5,30,6.7,z,'#5d6670'));
-  const byCol={};
-  BAYS.filter(z=>z&&z!==65).forEach(z=>ROWS.forEach(x=>{const n=Math.floor(Math.random()*6)+(Math.abs(z)>40?0:1);for(let i=0;i<n;i++){const c=pick(COLS);(byCol[c]=byCol[c]||[]).push([x,DECK+i*TIER,z])}}));
-  Object.entries(byCol).forEach(([c,l])=>inst(ST,BOXG,mat(c,true),l));
-  const posts=[];[-6.5,6.5,-19.5,19.5].forEach(z=>{for(let x=5.9;x<55;x+=2.55)posts.push([x,DECK+2.6,z]);add(ST,49,0.2,0.2,30,DECK+5.1,z,'#8b939b');add(ST,49,0.2,0.2,30,DECK+2.6,z,'#8b939b')});
-  inst(ST,geo(0.18,5.2,0.18),mat('#8b939b'),posts);
+  /* our ship's hull, in its real plan: 48.2 m beam from z -188 to +100, the bow flaring in to the stem at +140, a slightly narrower
+     flat transom at -200 (340 m overall). A red antifouling band shows above the water, dark blue topsides to the main deck */
+  {const pts=[];for(let z=SHIP.stern;z<=SHIP.stem;z+=4)pts.push(new T3.Vector2(SHX+shipHW(z),-z));pts.push(new T3.Vector2(SHX,-SHIP.stem));
+    for(let z=SHIP.stem-4;z>=SHIP.stern;z-=4)pts.push(new T3.Vector2(SHX-shipHW(z),-z));const sh=new T3.Shape(pts);
+    const ext=(y0,y1,side,top)=>{const m=new T3.Mesh(new T3.ExtrudeGeometry(sh,{depth:y1-y0,bevelEnabled:false,steps:1}),[mat(top),mat(side)]);m.rotation.x=-Math.PI/2;m.position.y=y0;m.receiveShadow=true;ST.add(m)};
+    ext(SEA-2.5,SEA+1.6,'#7d2a22','#7d2a22');ext(SEA+1.6,MDK,'#1d2b4f','#59636b')}
+  /* the worked bay's coaming and three pontoon covers (they take the spreader's shadow); bay 65, where the crane next door works
+     out of the hold: its covers are off */
+  {const x0=ROWS[0]-HW-0.2,x1=ROWS[18]+HW+0.2,w=x1-x0;add(ST,w+0.4,DECK-0.8-MDK,12.6,(x0+x1)/2,(MDK+DECK-0.8)/2,0,'#4b535b');
+    for(let k=0;k<3;k++)add(ST,w/3-0.12,0.8,12.4,x0+w*(k+0.5)/3,DECK-0.4,0,'#5d6670')}
+  add(ST,41,0.12,11.6,SHX,DECK-0.74,65,'#14181c',false);
   const wh='#e9edf0';
   /* in the pieces it would come apart in if it went over: CRN the frame above the lower legs, the boom in two halves, the
      lower legs in 6 m halves, the forestays */
@@ -1331,7 +1341,7 @@ function init3d(){
   }));
   const rgeo=new T3.CylinderGeometry(0.018,0.018,1,6),rmat=new T3.MeshLambertMaterial({color:'#3a3f45'});
   /* the other player's bay (bay 65, hatch cover on) and lanes, rebuilt when their state changes */
-  const cov65=add(ST,48.5,0.6,12.5,30,6.7,65,'#5d6670');cov65.visible=false;const rbay=new T3.Group();sc.add(rbay);
+  const cov65=add(ST,47.4,0.8,12.4,SHX,DECK-0.4,65,'#5d6670');cov65.visible=false;const rbay=new T3.Group();sc.add(rbay);
   function rbay3d(){rbay.clear();const on=!!(RM.rows&&NET.conn);cov65.visible=on;if(!on)return;
     const by={};RM.rows.forEach(r=>{for(let i=0;i<r.n;i++)(by[r.c[i]]=by[r.c[i]]||[]).push([r.x,DECK+i*TIER,65])});
     Object.entries(by).forEach(([c,l])=>inst(rbay,BOXG,mat(c,true),l));
@@ -1466,9 +1476,9 @@ function init3d(){
         'vec3 c=mix(deep*(1.+.9*(g.x+g.y)),skyc(R),F);c+=vec3(1.,.95,.85)*pow(max(dot(R,sun),0.),300.)*1.4;'+
         'gl_FragColor=vec4(mix(c,fogC,smoothstep(fN,fF,dist)),1.);}'});
     /* the far pass gets the whole sea; the near pass a half disc out to 1.7 km, which hides the hulls below the waterline */
-    const seaF=new T3.Mesh(new T3.PlaneGeometry(8800,17600),waterM);seaF.rotation.x=-Math.PI/2;seaF.position.set(4403,-2,0);
+    const seaF=new T3.Mesh(new T3.PlaneGeometry(8800,17600),waterM);seaF.rotation.x=-Math.PI/2;seaF.position.set(4403,SEA,0);
     const hd=new T3.Shape();hd.moveTo(3,-1700);for(let i=1;i<=48;i++){const a=-Math.PI/2+Math.PI*i/48;hd.lineTo(Math.max(3,1700*Math.cos(a)),1700*Math.sin(a))}
-    const seaN=new T3.Mesh(new T3.ShapeGeometry(hd),waterM);seaN.rotation.x=-Math.PI/2;seaN.position.y=-2;
+    const seaN=new T3.Mesh(new T3.ShapeGeometry(hd),waterM);seaN.rotation.x=-Math.PI/2;seaN.position.y=SEA;
     [seaF,seaN].forEach(m=>{m.matrixAutoUpdate=false;m.updateMatrix();m.frustumCulled=false;sc.add(m)});seaF.layers.set(1);
 
     /* S1/S2: the near pass (plain colours / containers with the corrugation texture). F1/F2: the same in a pass of their own, drawn
@@ -1510,13 +1520,48 @@ function init3d(){
         if(sy!=null){box(b,2.44,0.5,12.1,X(tx),sy+0.25,z0,YS);[-1,1].forEach(a=>[-5,5].forEach(e=>ropeL.push(X(tx+a),TY-0.4,z0+e,X(tx+a),sy+0.5,z0+e)))}}
     }
     const UP=1.38;
-    [[-64,0,22,30],[-140,UP,-40,TY-8],[140,UP,-40,TY-8],[-215,UP,-38,TY-8],[262,0,30,27],[348,0,-8,24],[432,UP,-40,TY-8],[-300,0,-35,TY-8]].forEach(c=>crane(S1,0,c[0],1,c[1],c[2],c[3]));
+    [[-64,0,22,44],[-140,UP,-40,TY-8],[140,UP,-40,TY-8],[-215,UP,-38,TY-8],[262,0,30,37],[348,0,-8,24],[432,UP,-40,TY-8],[-300,0,-35,TY-8]].forEach(c=>crane(S1,0,c[0],1,c[1],c[2],c[3]));
+    /* our ship above the main deck. Bays: coaming and three pontoon hatch covers each (narrower forward where the bow flares);
+       lashing bridges in the gaps, one tier high forward of the deckhouse, two aft; the deckhouse (accommodation 24 m wide, 10
+       decks, wheelhouse with wings over the full beam, mast) and the funnel on its engine casing; raised forecastle and
+       breakwater at the bow. Decorative stacks are what a ship looks like part worked in Brisbane: under the SOLAS sightline
+       forward of the bridge (500 m ahead), up to 10 tiers aft of it, ragged row to row, wing rows dropping off where the bow
+       narrows. The worked bay (z 0) is the game's own; bay 65's hold is open for the crane next door */
+    {const GRY='#8b939b',YL='#e8bf1e',WHT='#ecebe4',WIN='#2b3640';
+      const rowsAt=z=>ROWS.filter(x=>Math.abs(x-SHX)+HW+0.5<shipHW(z+6.2));
+      const maxT=z=>z===39||z===52?2:z>=104?5:z>=65?6:z>=26?7:z>=-13?8:z>=-39?9:10; /* 39 and 52 worked down, so bay 65 stays in view */
+      for(const z of SHIP.bays){const rs=rowsAt(z),x0=rs[0]-HW-0.2,x1=rs[rs.length-1]+HW+0.2,w=x1-x0;
+        if(z===0)continue; /* the worked bay's coaming and covers are in init3d, where they take shadows */
+        box(S1,w+0.4,DECK-0.8-MDK,12.6,(x0+x1)/2,(MDK+DECK-0.8)/2,z,'#4b535b',{sk:8});
+        if(z===65)continue;
+        for(let k=0;k<3;k++)box(S1,w/3-0.12,0.8,12.4,x0+w*(k+0.5)/3,DECK-0.4,z,'#5d6670',{sk:8});
+        const top=maxT(z),cols=[pk(YC),pk(YC),pk(YC),pk(YC)],hs=rs.map(()=>Math.max(0,Math.min(top,Math.round(top-rr(0.5,3.2)))));
+        rs.forEach((x,i)=>{const edge=Math.min(i,rs.length-1-i);hs[i]=Math.max(0,hs[i]-(edge<1?1:0))});
+        rs.forEach((x,i)=>{for(let t=0;t<hs[i];t++)box(S2,2.44,TIER-0.02,12.19,x,DECK+t*TIER+TIER/2,z,rnd()<0.7?pk(cols):pk(YC),{sk:(t<hs[i]-1?12:8)|(hs[i+1]>t?1:0)|(i>0&&hs[i-1]>t?2:0),v0:DECK+t*TIER,ao:0.82})})}
+      [HX0+0.1,HX1-0.1].forEach(x=>{box(S1,0.08,0.08,300,x,MDK+1,-50,YL);box(S1,0.06,0.06,300,x,MDK+0.5,-50,YL)});
+      for(let k=0;k<SHIP.bays.length-1;k++){const a=SHIP.bays[k],b=SHIP.bays[k+1];if(a-b>13.5||a===0||b===0)continue;
+        const z=(a+b)/2,lv=z<SHIP.house?2:1,rs=rowsAt(a);
+        for(let r=0;r<=rs.length;r++){const x=(rs[0]-1.24)+r*2.48;box(S1,0.18,DECK+lv*TIER+1-MDK,0.18,x,(MDK+DECK+lv*TIER+1)/2,z,GRY,{sk:8})}
+        const xa=rs[0]-1.24,xb=rs[rs.length-1]+1.24,xm=(xa+xb)/2,wd=xb-xa;
+        for(let l=1;l<=lv;l++){const yw=DECK+l*TIER;box(S1,wd,0.1,0.9,xm,yw,z,GRY);[0.5,1].forEach(dy=>[-0.42,0.42].forEach(dz=>box(S1,wd,0.06,0.06,xm,yw+dy,z+dz,YL)))}}
+      /* deckhouse */
+      const hz=SHIP.house,hy=MDK+28;box(S1,24,hy-MDK,12,SHX,(MDK+hy)/2,hz,WHT,{sk:8,ao:0.9});
+      for(let y=MDK+2.2;y<hy-1;y+=2.8)box(S1,24.15,0.7,12.15,SHX,y,hz,WIN);
+      box(S1,HX1-HX0+1.6,3,6,SHX,hy+1.5,hz+2,WHT);box(S1,HX1-HX0+1.65,1.1,6.05,SHX,hy+1.9,hz+2,WIN);box(S1,HX1-HX0+2,0.3,6.4,SHX,hy+3.15,hz+2,'#d8d8d0');
+      box(S1,0.7,9,0.7,SHX,hy+7.5,hz,'#d8d8d0');box(S1,5,0.3,0.5,SHX,hy+10,hz,'#d8d8d0');
+      /* engine casing and funnel */
+      const fz=SHIP.funnel;box(S1,32,12,12,SHX,MDK+6,fz,WHT,{sk:8});box(S1,14,MDK+33-(MDK+12),8,SHX,(MDK+12+MDK+33)/2,fz,'#1d2b4f',{sk:8});
+      box(S1,14.1,2.2,8.1,SHX,MDK+31.9,fz,'#15181c');box(S1,14.05,1.4,8.05,SHX,MDK+26,fz,'#c8a13a');
+      /* forecastle and breakwater; mooring winches fore and aft */
+      [[120,126],[126,132]].forEach(([za,zb])=>box(S1,2*shipHW(zb)-1,3,zb-za,SHX,MDK+1.5,(za+zb)/2,'#59636b',{sk:8}));
+      [-1,1].forEach(sd=>beam(S1,SHX+sd*17,MDK+5.5,124,SHX,MDK+5.5,127.5,5,0.5,GRY));
+      [[SHX-9,132],[SHX+9,132],[SHX-12,-194],[SHX+12,-194],[SHX,-196]].forEach(([x,z])=>box(S1,2.4,1.6,2.4,x,MDK+(z>0?3.8:0.8),z,'#4f5a63',{sk:8}))}
     /* the next berth: a second ship being worked */
     const tower=(b,w,d,x,y,z,l)=>{for(const [h,col] of l){box(b,w,h,d,x,y+h/2,z,col);y+=h}};
-    box(S1,50,7.6,232,29,2.6,356,'#28354d');box(S1,50,7.8,232,29,-5.1,356,'#9a3328');box(S1,38,15.4,14,29,-1.3,479,'#28354d');box(S1,24,15.4,10,29,-1.3,491,'#28354d');
-    tower(S1,40,12,29,6.4,305,[[14,'#ecebe4'],[1.2,GL],[2.8,'#ecebe4'],[1.2,GL],[2.8,'#ecebe4']]);box(S1,44,0.6,13,29,28.7,305,'#d8d8d0');
-    tower(S1,7,6,29,6.5,297,[[9,'#ecebe4'],[2.5,'#b23a2c']]);
-    [249,262,275,288,320,333,346,359,372,385,398,411,424,437,450].forEach(z=>{box(S1,48.5,0.6,12.5,29,6.7,z,'#5d6670');
+    box(S1,50,MDK-SEA-1.6,232,29,(MDK+SEA+1.6)/2,356,'#28354d');box(S1,50,4.1,232,29,SEA-0.45,356,'#9a3328');box(S1,38,MDK-SEA+1,14,29,(MDK+SEA-1)/2,479,'#28354d');box(S1,24,MDK-SEA+1,10,29,(MDK+SEA-1)/2,491,'#28354d');
+    tower(S1,40,12,29,MDK,305,[[14,'#ecebe4'],[1.2,GL],[2.8,'#ecebe4'],[1.2,GL],[2.8,'#ecebe4']]);box(S1,44,0.6,13,29,MDK+22.3,305,'#d8d8d0');
+    tower(S1,7,6,29,MDK,297,[[9,'#ecebe4'],[2.5,'#b23a2c']]);
+    [249,262,275,288,320,333,346,359,372,385,398,411,424,437,450].forEach(z=>{box(S1,48.5,0.8,12.5,29,DECK-0.4,z,'#5d6670');box(S1,48.9,DECK-0.8-MDK,12.6,29,(MDK+DECK-0.8)/2,z,'#4b535b',{sk:8});
       /* the rows touch, so a box's side is only drawn where the next stack is lower */
       const hs=ROWS.map((x,i)=>{const edge=Math.min(i,18-i);return Math.max(0,Math.min(7,Math.round(rr(2,7.5)-(edge<2?2-edge:0))))});
       ROWS.forEach((x,i)=>{for(let t=0;t<hs[i];t++)box(S2,2.44,TIER-0.02,12.1,x-1,DECK+t*TIER+TIER/2,z,pk(YC),{sk:(t<hs[i]-1?12:8)|(hs[i+1]>t?1:0)|(i>0&&hs[i-1]>t?2:0),v0:DECK+t*TIER,ao:0.82})})});
@@ -1524,7 +1569,7 @@ function init3d(){
     function tug(b){box(b,9,2.75,24,0,-1.225,0,'#2a2e33');box(b,9,0.5,24,0,0.4,0,'#b8342a');box(b,6.4,3.25,6,0,-0.975,15,'#2a2e33');box(b,6.8,1,1,0,0,18.5,'#111');
       box(b,6,2.8,9,0,2.05,2,'#e8e8e2');tower(b,5.2,4.6,0,3.45,4,[[1.1,'#e8e8e2'],[0.75,'#22303a']]);box(b,5.6,0.3,5,0,5.45,4,'#e8e8e2');box(b,1.8,2.8,1.6,0,4.85,-1.6,'#c23b2f');
       beam(b,0,5.6,3,0,9.5,3.4,0.2,0.2,'#d8d8d0');box(b,3,0.12,0.12,0,8.8,3.3,'#d8d8d0')}
-    const TG1=GB();tug(TG1);const tugA=mk(TG1,LV);tugA.matrixAutoUpdate=true;tugA.position.set(63,-2,38);
+    const TG1=GB();tug(TG1);const tugA=mk(TG1,LV);tugA.matrixAutoUpdate=true;tugA.position.set(63,SEA,38);
     const tugB=mk(TG1,LV);tugB.matrixAutoUpdate=true;
     /* tug wake: a soft V of foam behind the moving tug */
     const wc=document.createElement('canvas');wc.width=64;wc.height=128;{const x=wc.getContext('2d');
@@ -1623,9 +1668,9 @@ function init3d(){
     for(let i=0;i<120;i++){const x=rr(3800,6800),z=rr(-6500,1100);if(z>-1700&&z<-200&&x<4700)continue;const w=rr(25,90),d=rr(25,90),h=rr(6,24);box(F1,w,h,d,x,2.5+h/2,z,pk(TC),{sk:8})}
     for(let i=0;i<34;i++){const x=rr(3900,4650),z=rr(-1600,-350),w=rr(24,50),h=rr(35,220)*(1-Math.abs(z+950)/1400);box(F1,w,h,w*rr(0.8,1.3),x,2.5+h/2,z,pk(['#8ea4b8','#cfc6b3','#e2e4e0','#5a6570','#9fb3c4','#b9b2a5','#d8d2c4']),{sk:8})}
     /* ships at anchor in the open water */
-    function ship(b,x,z,L,hull,kind){box(b,44,5.6,L,x,1.7,z,hull);box(b,44,6.9,L,x,-4.55,z,'#8a2e25');tower(b,40,12,x,4.5,z-L/2+16,[[14.9,'#ecebe4'],[1.2,GL],[3.4,'#ecebe4']]);
-      if(kind===0)for(let zz=z-L/2+30;zz<z+L/2-12;zz+=13)for(let k=-1;k<=1;k++){const h=TIER*Math.floor(rr(2,7));box(b,13,h,12.4,x+k*13.5,4.5+h/2,zz,pk(YC))}
-      else{box(b,30,1.5,L-40,x,5.25,z+8,'#7a3a2e');for(let zz=z-L/2+40;zz<z+L/2-20;zz+=34)beam(b,x,5,zz,x+6,22,zz,1,1,'#d8b23c')}}
+    function ship(b,x,z,L,hull,kind){const yo=SEA+2;box(b,44,5.6,L,x,1.7+yo,z,hull);box(b,44,6.9,L,x,-4.55+yo,z,'#8a2e25');tower(b,40,12,x,4.5+yo,z-L/2+16,[[14.9,'#ecebe4'],[1.2,GL],[3.4,'#ecebe4']]);
+      if(kind===0)for(let zz=z-L/2+30;zz<z+L/2-12;zz+=13)for(let k=-1;k<=1;k++){const h=TIER*Math.floor(rr(2,7));box(b,13,h,12.4,x+k*13.5,4.5+yo+h/2,zz,pk(YC))}
+      else{box(b,30,1.5,L-40,x,5.25+yo,z+8,'#7a3a2e');for(let zz=z-L/2+40;zz<z+L/2-20;zz+=34)beam(b,x,5+yo,zz,x+6,22+yo,zz,1,1,'#d8b23c')}}
     ship(F1,1900,950,300,'#2b3440',0);ship(F1,2900,2150,250,'#3a2a26',1);ship(F1,3500,3500,320,'#22303c',0);ship(F1,2350,-650,260,'#30383a',1);
     mk(S1,LV);mk(S2,LT);mk(F1,LV).layers.set(1);mk(F2,LT).layers.set(1);
     {const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(ropeL,3));const l=new T3.LineSegments(g,new T3.LineBasicMaterial({color:'#3a3f45'}));l.matrixAutoUpdate=false;sc.add(l)}
@@ -1690,7 +1735,7 @@ function init3d(){
 
         /* ---- a crane coming down: what it throws up. Concrete dust that rolls out low along the ground and drifts off on the
        wind, rust and paint off crushed boxes, spray where steel goes into the sea, cladding off the machinery house ---- */
-    const surf=x=>x<3?0:x<56?DECK:-2;
+    const surf=x=>x<3?0:(x<HX0||x>HX1)?SEA:DECK;
     const pcv=document.createElement('canvas');pcv.width=pcv.height=64;{const x=pcv.getContext('2d');
       for(let i=0;i<16;i++){const cx=32+(Math.random()-.5)*20,cy=32+(Math.random()-.5)*20,r=11+Math.random()*12,g=x.createRadialGradient(cx,cy,0,cx,cy,r);
         g.addColorStop(0,'rgba(255,255,255,.42)');g.addColorStop(.6,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}}
@@ -1710,7 +1755,7 @@ function init3d(){
     function fxStep(dt){if(!fxN)return;let n=0;
       for(let i=0;i<FN;i++){const p=FP[i];if(!p.on)continue;p.t+=dt;if(p.t>=p.L){p.on=false;fA[i]=0;continue}n++;
         const u=p.t/p.L,dr=Math.exp(-p.dr*dt);p.vx*=dr;p.vz*=dr;p.vy=p.vy*dr-p.gy*dt;p.x+=(p.vx+p.wx)*dt;p.y+=p.vy*dt;p.z+=(p.vz+p.wz)*dt;
-        if(p.k==='s'&&p.y<-2&&p.vy<0){p.on=false;fA[i]=0;continue}
+        if(p.k==='s'&&p.y<SEA&&p.vy<0){p.on=false;fA[i]=0;continue}
         if(p.k!=='s'){const fl=surf(p.x);if(p.y<fl+0.25*p.s0){p.y=fl+0.25*p.s0;p.vy=Math.max(0,p.vy)}}
         p.r+=p.vr*dt;fP[i*3]=p.x;fP[i*3+1]=p.y;fP[i*3+2]=p.z;fS[i]=p.s0+(p.s1-p.s0)*(1-(1-u)*(1-u));
         fA[i]=p.a*Math.min(1,p.t/p.fi)*(1-sst(1-p.fo,1,u));fC[i*3]=p.c[0];fC[i*3+1]=p.c[1];fC[i*3+2]=p.c[2];fR[i]=p.r}
@@ -1723,8 +1768,8 @@ function init3d(){
           Object.assign({dr:0.75,gy:-0.05,fi:0.25,fo:0.7},WD))}}
     function spray(x,z0,E){const k=Math.min(1.6,Math.sqrt(E/3000)),n=Math.max(3,Math.min(14,Math.round(4+6*k)));
       for(let i=0;i<n;i++){const a=RN(0,6.28),o=RN(0.5,4);
-        emit('s',x+RN(-2,2),-1.8,z0+RN(-9,9),Math.cos(a)*o,RN(4,13)*k+2,Math.sin(a)*o,RN(1.2,2.4),RN(3.5,7),RN(1.4,2.6),[0.95,0.97,0.99],0.85,{dr:0.3,gy:9.81,fi:0.03,fo:0.4})}
-      if(k>0.4)emit('m',x,0,z0+RN(-6,6),0,RN(1,2.5),0,RN(5,8),RN(16,26)*Math.min(1,k),RN(3.5,6),[0.92,0.94,0.96],0.3*Math.min(1,k),Object.assign({dr:0.8,gy:-0.05,fi:0.3},WD))}
+        emit('s',x+RN(-2,2),SEA+0.2,z0+RN(-9,9),Math.cos(a)*o,RN(4,13)*k+2,Math.sin(a)*o,RN(1.2,2.4),RN(3.5,7),RN(1.4,2.6),[0.95,0.97,0.99],0.85,{dr:0.3,gy:9.81,fi:0.03,fo:0.4})}
+      if(k>0.4)emit('m',x,SEA+0.5,z0+RN(-6,6),0,RN(1,2.5),0,RN(5,8),RN(16,26)*Math.min(1,k),RN(3.5,6),[0.92,0.94,0.96],0.3*Math.min(1,k),Object.assign({dr:0.8,gy:-0.05,fi:0.3},WD))}
     /* sheet cladding torn off the machinery house when it hits */
     const DN=12,dbM=new T3.InstancedMesh(new T3.BoxGeometry(1,1,1),new T3.MeshLambertMaterial({color:'#c3cad0'}),DN);dbM.instanceMatrix.setUsage(T3.DynamicDrawUsage);dbM.frustumCulled=false;dbM.visible=false;sc.add(dbM);
     const DB=Array.from({length:DN},()=>({on:false})),dO=new T3.Object3D();let di=0,dbN=0;
@@ -1772,8 +1817,8 @@ function init3d(){
       T+=dt;WU.t.value=T;
       for(const c of clouds){c.position.z+=2.5*dt;if(c.position.z>5400)c.position.z-=10800}
       /* the tug out in the harbour runs a slow loop */
-      const a=T*0.006,ex=280,ez=600,tx=520+ex*Math.cos(a),tz=300+ez*Math.sin(a);tugB.position.set(tx,-2+0.08*Math.sin(T*0.9),tz);tugB.rotation.set(0.01*Math.sin(T*0.7),Math.atan2(-ex*Math.sin(a),ez*Math.cos(a)),0.015*Math.sin(T*0.6));
-      tugA.position.y=-2+0.06*Math.sin(T*0.8);tugA.rotation.set(0.008*Math.sin(T*0.6),0,0.012*Math.sin(T*0.75+1));
+      const a=T*0.006,ex=280,ez=600,tx=520+ex*Math.cos(a),tz=300+ez*Math.sin(a);tugB.position.set(tx,SEA+0.08*Math.sin(T*0.9),tz);tugB.rotation.set(0.01*Math.sin(T*0.7),Math.atan2(-ex*Math.sin(a),ez*Math.cos(a)),0.015*Math.sin(T*0.6));
+      tugA.position.y=SEA+0.06*Math.sin(T*0.8);tugA.rotation.set(0.008*Math.sin(T*0.6),0,0.012*Math.sin(T*0.75+1));
       for(const q of gulls){const an=q.ph+q.dir*q.sp/q.r*T,vx=-Math.sin(an)*q.dir,vz=Math.cos(an)*q.dir;
         q.g.position.set(q.cx+q.r*Math.cos(an),q.cy+1.2*Math.sin(T*0.4+q.fp),q.cz+q.r*Math.sin(an));q.g.rotation.set(0,Math.atan2(vx,vz),0.3*q.dir);
         const e=sst(-0.2,0.3,Math.sin(T*0.5+q.fp)),th=e*0.6*Math.sin(T*10+q.fp)+(1-e)*0.07;q.wr.rotation.z=th;q.wl.rotation.z=-th}
@@ -2327,6 +2372,7 @@ const RM={on:false,buf:[],rows:null,lanes:[],get(){ /* the other crane, shown ~1
   return{X:l(A.X,B.X),px:l(A.px,B.px),py:l(A.py,B.py),ta:l(A.ta,B.ta),td:B.td,ld:B.ld,c:B.c}}};
 let RND=Math.random;
 const seeded=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const RACEV=2; /* race protocol: bump when the bay or ship changes, so mismatched phones refuse to race */
 const NET=(()=>{
   const N={race:null,conn:false,role:null};
   let pc=null,dc=null,stream=null,scanOn=false,onCode=null,myCode='',sendT=0,lastB='',lastSc='',lastCd=null,gen=0;
@@ -2388,7 +2434,7 @@ const NET=(()=>{
     if(N.race&&!N.race.done){N.race.lost=true;endRace()}else if(was)note('The other phone disconnected.','bad',5000)}
   let dur=300;
   document.querySelectorAll('#mpDur button').forEach(b=>b.addEventListener('click',()=>{dur=+b.dataset.d;document.querySelectorAll('#mpDur button').forEach(x=>x.classList.toggle('on',x===b))}));
-  function startNew(){const seed=(Math.random()*4294967296)>>>0;send({t:'race',seed,dur});startRace(seed,dur)}
+  function startNew(){const seed=(Math.random()*4294967296)>>>0;send({t:'race',seed,dur,v:RACEV});startRace(seed,dur)}
   /* race */
   let prevMode=null;
   function startRace(seed,d){
@@ -2411,7 +2457,7 @@ const NET=(()=>{
     if(prevMode!=null){mode=prevMode;prevMode=null}newScene()}
   function msg(m){
     if(m.t==='s'){RM.on=true;m.at=now();RM.buf.push(m);if(RM.buf.length>12)RM.buf.shift()}
-    else if(m.t==='race')startRace(m.seed,m.dur);
+    else if(m.t==='race'){if(m.v!==RACEV){note('The other phone is on an older version. Open the app there once with signal so it updates, then race.','bad',7000);return}startRace(m.seed,m.dur)}
     else if(m.t==='b'&&RM.rows){m.b[0].forEach((n,i)=>{if(RM.rows[i])RM.rows[i].n=n});RM.lanes=m.b[1];if(G)G.rbay3d()}
     else if(m.t==='sc'&&N.race)N.race.them=m.s;
     else if(m.t==='out'){if(N.race)N.race.them.out=true;const r=RM.get();if(G)G.scn.collapse(m.d||1,r?r.ta:0)}
