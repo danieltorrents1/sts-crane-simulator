@@ -5,7 +5,7 @@ const {chromium,devices}=require('playwright');
  await p.goto('file://'+process.cwd()+'/t2.html');await p.waitForTimeout(1500);
  const E=s=>p.evaluate(s=>__ev(s),s);
  await E(`__pause(true);var H=1/240;window.run=(secs,cT,cH,until)=>{for(let i=0;i<secs*240;i++){step(H,cT,cH);const q=sp();crewStep(H,q);if(until&&until())return +(i*H).toFixed(2)}return null};
-  window.setup=(dm,how)=>{mode='dis';newScene();const T=S.target;S.landed=true;S.lp='pick';S.xl=T.x;S.yl=T.top;S.X=T.x;S.cyc.start=S.t;paused=false;toggleLock();horn();paused=true;
+  window.setup=(dm,how)=>{mode='dis';newScene();const T=S.target;S.landed=true;S.lp='pick';S.xl=T.x;S.yl=T.top;S.X=T.x;S.cyc.start=S.t;paused=false;toggleLock();paused=true;
    S.landed=false;S.X=SX;S.V=0;S.th=0;S.om=0;S.L=PV-(STH+TIER+(how==='hard'?4:10));S.hv=0;run(8,0,0);if(how!=='hard')S.boxDmg=dm;
    const tl=how==='hard'?run(10,0,-1,()=>S.landed):run(20,0,-1,()=>S.landed);return {tl,dmg:S.boxDmg,msg:document.getElementById('msg').textContent}}`);
  for(const [dm,how] of [[0,''],[1,''],[2,''],[0,'hard']]){
