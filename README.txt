@@ -12,7 +12,7 @@ Sound starts with your first touch. If you hear nothing, the iPhone is in Silent
 
 LAN race: both phones on the same Wi-Fi or one phone's Personal Hotspot (no internet needed). Menu > Host a race on one, Menu > Join a race on the other, and scan each other's QR code. Allow the camera when asked. If the other crane goes over, your view swings round to watch it come down: the legs buckle, the frame racks over and the boom lands on the ship or hangs on its stays.
 
-Twistlock stand: boxes come off the ship with their cones in. Land them on the stand by the landside legs (under the crib on the back sill beam), keep them locked on and hold still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. They stay in their huts until the box lands on the stand, then walk out: usually a couple of seconds, longer when one is finishing his tea or on his phone. Hold still and wait for them.
+Twistlock stand: boxes come off the ship with their cones in. Land them on the stand by the landside legs (under the crib on the back sill beam), keep them locked on and hold still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. They walk out of their huts the moment the box lands on the stand: hold still while they do the cones.
 
 Damaged boxes: knock a box on the way to the stand (or set it down hard) and the foreman inspects it on the stand, photographs it, fills out a damage report and tags it before the all clear: 10 to 15 s lost.
 

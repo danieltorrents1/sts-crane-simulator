@@ -217,7 +217,7 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
       <ul class="tips">
         <li>Boxes come off the ship with their cones (twistlocks) still in. Land them on the twistlock stand by the landside legs, keep them locked on and hold dead still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. Loading, they fit the cones there.</li>
         <li>Damage a box on the way to the stand (a hard knock on anything, or a hard set-down) and the foreman has to inspect it, photograph it and fill out a damage report before the all clear: 10 to 15 s of you sitting still.</li>
-        <li>The lashers stay in their huts until your box lands on the stand, then walk out to it: usually a couple of seconds, longer when one is finishing his tea or on his phone. Hold still and wait.</li>
+        <li>The lashers wait in their huts and walk out the moment your box lands on the stand. Hold it still while they come out and do the cones.</li>
         <li>Set a box down and keep lowering and the ropes go slack (the CMS screen shows SLACK). Hoist slowly to wind the slack in before it lifts, or it snatches.</li>
         <li>Land half on a box and the spreader rolls toward the open side as you lower, then slides off the edge. Line up before you come down.</li>
         <li>Wind across the quay leans the load landward, a box more than the bare spreader; the CMS shows the wind. Allow for it when you line up.</li>
@@ -375,7 +375,7 @@ function updateSCs(dt,p){
 const HUT={x:SX+3.6,z:12.6},CW={x:SX+2.7,z:8.4},CBN={x:SX+0.6,z:9.4};
 const CR={st:'in',wt:0,lt:null,again:false,P:[0,1].map(i=>({i,s:i?1:-1,x:0,z:0,ry:0,vis:false,q:[],ph:0,mv:0,work:0,wave:0,carry:0}))};
 const ryW=s=>Math.atan2(-1,-s*0.6),ryBox=s=>s>0?Math.PI:0;
-function crewReset(){CR.st='in';CR.wt=0;CR.lt=null;CR.again=false;CR.why='';CR.late=false;CR.P.forEach(P=>{P.q=[];P.vis=false;P.carry=0;P.x=HUT.x;P.z=P.s*(HUT.z-1.8);P.mv=P.work=P.wave=0})}
+function crewReset(){CR.st='in';CR.wt=0;CR.lt=null;CR.again=false;CR.P.forEach(P=>{P.q=[];P.vis=false;P.carry=0;P.x=HUT.x;P.z=P.s*(HUT.z-1.8);P.mv=P.work=P.wave=0})}
 const goW=(P,v)=>({k:'go',x:CW.x,z:P.s*CW.z,v,ry:ryW(P.s)});
 const binQ=P=>[{k:'go',x:CBN.x,z:P.s*(CBN.z-0.75)},{k:'bin',t:0.8,ry:P.s>0?0:Math.PI}];
 function comeQ(P,react,fromHut){
@@ -402,26 +402,15 @@ function workQ(P){
   [1,0].forEach(j=>{const c=P.i*2+j;if(S.cones[c]!==goal)q.push({k:'go',x:SX+(j?1:-1)*1.0,z:P.s*6.8},{k:'cone',c,t:2,ry:ryBox(P.s)})});
   q.push(goW(P),{k:'wave',t:1.2});return q;
 }
-/* the lashers sit in their huts until a box lands on the stand. How long each takes to get going differs: mostly watching
-   (1-2.5 s), sometimes finishing a cuppa (3-6 s), now and then on the phone (8-15 s). Each draws his own. In a race both
-   phones draw the same (from the race seed and the move number), so neither driver gets the slow gang. */
-function lashRand(k){const r=NET.race;return r&&r.seed!=null?seeded((r.seed^Math.imul(S.moves.length+1,0x9E3779B1)^Math.imul(k+1,0x85EBCA6B))>>>0)():Math.random()}
-function lashMood(P){const a=lashRand(P.i*2),b=lashRand(P.i*2+1);
-  if(a<0.72){P.why='';return 1+b*1.5}if(a<0.92){P.why='tea';return 3+b*3}P.why='phone';return 8+b*7}
-const LNAME=['twistlocker','foreman'];
-function lashLate(){const late=CR.P.filter(P=>!P.vis&&P.q.length);if(!late.length)return '';
-  if(late.length>1)return 'Both lashers are still in the hut';const P=late[0];
-  return `The ${LNAME[P.i]} is still in the hut${P.why==='phone'?', on his phone':P.why==='tea'?', finishing his tea':''}`}
 function crewCall(){
   if(mode==='catch')return;
   if(CR.st==='in'||CR.st==='going'){const fromHut=CR.st==='in';
-    CR.P.forEach(P=>{const react=fromHut?lashMood(P):(P.why='',0.8+Math.random()*0.7);P.q=comeQ(P,react,fromHut||!P.vis)});CR.st='coming';
-    const w=CR.P.find(P=>P.why==='phone')||CR.P.find(P=>P.why==='tea');CR.why=w?`the ${LNAME[w.i]} was ${w.why==='phone'?'on his phone':'finishing his tea'}`:''}
+    CR.P.forEach(P=>{P.q=comeQ(P,0.4+Math.random()*0.4,fromHut||!P.vis)});CR.st='coming'}
   else if(CR.st==='clear')CR.again=true;
   if(CR.st==='ready')CR.wt=0;
 }
 function crewLand(hard){
-  CR.lt=S.t;CR.late=false;const was=CR.st;if(was!=='ready'&&was!=='coming')crewCall();
+  CR.lt=S.t;const was=CR.st;if(was!=='ready'&&was!=='coming')crewCall();
   if(S.boxDmg&&!S.insp){
     note(`The foreman has spotted ${S.boxDmg>1?'heavy damage':'a dent'} on the box. He has to inspect it and fill out a damage report before you get the all clear: hold still.`,'bad',6500);return}
   if(was==='ready')note(hard?'Hard landing on the stand. Now hold it dead still: the lashers are going in.':'On the stand. Hold it dead still, locked on: the lashers are going in for the cones.','',4500);
@@ -431,7 +420,6 @@ function crewMsg(){
   const goal=isDis()?0:1,n=S.cones.filter(c=>c===goal).length;
   const F=CR.P[1].cur,fk=F&&F.k;
   if(CR.st==='work'&&S.boxDmg&&!S.insp)return fk==='write'?'Foreman writing the damage report':fk==='photo'?'Foreman photographing the damage':fk==='tag'?'Foreman tagging the box':'Foreman inspecting the damage';
-  if(CR.st==='coming'){const l=lashLate();if(l)return l}
   return CR.st==='work'?`Lashers on the cones · ${n}/4 · hold still`:CR.st==='clear'?'All clear':CR.st==='ready'?'Lashers going in · hold still':'Waiting for the lashers';
 }
 function crewStep(dt,p){
@@ -457,9 +445,8 @@ function crewStep(dt,p){
   }
   const idle=CR.P.every(P=>!P.q.length),onStand=S.landed&&S.lp==='stand'&&S.phase==='stand',goal=dis?0:1;
   if(CR.st==='coming'&&idle){CR.st='ready';CR.wt=0}
-  if(CR.st==='coming'&&onStand&&!CR.late&&CR.lt!=null&&S.t-CR.lt>4.5&&!(S.boxDmg&&!S.insp)){const l=lashLate();if(l){CR.late=true;note(l+'. Hold still.','',4500)}}
   if(CR.st==='ready'){CR.wt+=dt;
-    if(onStand){CR.st='work';if(S.cyc&&CR.lt!=null){S.cyc.lw=(S.cyc.lw||0)+Math.max(0,S.t-CR.lt);if(CR.why)S.cyc.lwy=CR.why}CR.lt=null;CR.P.forEach(P=>{P.q=workQ(P)})}
+    if(onStand){CR.st='work';if(S.cyc&&CR.lt!=null)S.cyc.lw=(S.cyc.lw||0)+Math.max(0,S.t-CR.lt);CR.lt=null;CR.P.forEach(P=>{P.q=workQ(P)})}
     else if(S.phase==='pick'&&CR.wt>45){CR.st='going';CR.P.forEach(P=>{P.q=homeQ(P)});note('The lashers got sick of waiting and went back in the hut. They come out again when the next box lands on the stand.','',5000)}}
   else if(CR.st==='work'){
     if(S.cones.every(c=>c===goal)&&CR.P.every(P=>P.q.every(a=>a.k==='wave'))){CR.st='clear';
@@ -953,11 +940,11 @@ function toggleLock(){
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const per=L=>2*Math.PI*Math.sqrt(L/g);
 function finishCycle(){
-  const c=S.cyc,m={time:S.t-(c.start??S.t),bumps:c.bumps,contacts:c.contacts,pick:c.pick,place:c.place,samp:c.samp,lw:c.lw||0,lwy:c.lwy||'',unsafe:c.unsafe||0,rep:c.rep||0};
+  const c=S.cyc,m={time:S.t-(c.start??S.t),bumps:c.bumps,contacts:c.contacts,pick:c.pick,place:c.place,samp:c.samp,lw:c.lw||0,unsafe:c.unsafe||0,rep:c.rep||0};
   S.moves.push(m);S.last=m;S.boxDmg=S.pickDmg=0;S.tagged=S.insp=false;
   chooseJob();S.phase='pick';setTarget();newCyc(S.t);rebuild();coach(m);
   const gp=m.place?grade(m.place.vx):2,bc=m.bumps+m.contacts;
-  toast(`<b>Move ${S.moves.length} · ${m.time.toFixed(0)} s</b> · set-down <b class="g${gp}">${m.place?m.place.vx.toFixed(2):'–'} m/s</b><span>${m.unsafe?'<b class="g2">lifted on the lashers</b> · ':''}${m.rep?'<b class="g2">damage report +'+m.rep.toFixed(0)+' s</b> · ':''}${m.lw>=0.5?'lashers '+m.lw.toFixed(0)+' s'+(m.lwy?' ('+m.lwy.replace(/^the /,'').replace(/ was /,' ')+')':'')+' · ':''}${bc?bc+' bump'+(bc>1?'s':'')+' · ':''}tips in the menu</span>`);
+  toast(`<b>Move ${S.moves.length} · ${m.time.toFixed(0)} s</b> · set-down <b class="g${gp}">${m.place?m.place.vx.toFixed(2):'–'} m/s</b><span>${m.unsafe?'<b class="g2">lifted on the lashers</b> · ':''}${m.rep?'<b class="g2">damage report +'+m.rep.toFixed(0)+' s</b> · ':''}${bc?bc+' bump'+(bc>1?'s':'')+' · ':''}tips in the menu</span>`);
   $('msg').hidden=true;
 }
 function coach(m){
@@ -2489,7 +2476,7 @@ const NET=(()=>{
     $('mp').hidden=true;$('sheet').hidden=true;$('over').hidden=true;paused=false;camOff();
     if(prevMode==null)prevMode=mode;mode='dis';RND=seeded(seed);newScene();
     RM.rows=S.rows.map(r=>({x:r.x,n:r.n,c:r.c.slice()}));RM.lanes=[];rcClear();if(G)G.rbay3d();
-    N.race={seed,dur:d,t0:now()+3500,done:false,lost:false,them:{n:0,h:0,out:false}};lastB=lastSc='';lastCd=null;$('race').hidden=false;$('app').classList.add('racing');
+    N.race={dur:d,t0:now()+3500,done:false,lost:false,them:{n:0,h:0,out:false}};lastB=lastSc='';lastCd=null;$('race').hidden=false;$('app').classList.add('racing');
   }
   const score=()=>({n:S.moves.length,h:S.dmg.heavy,out:!!S.dmg.top});
   const pts=s=>s.n-s.h;
