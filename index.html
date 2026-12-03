@@ -222,6 +222,7 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
     <section><h3>Catching the swing</h3>
       <ul class="tips">
         <li>Boxes come off the ship with their cones (twistlocks) still in. Land them on the twistlock stand by the landside legs, keep them locked on and hold dead still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. Loading, they fit the cones there.</li>
+        <li>Damage a box on the way to the stand (a hard knock on anything, or a hard set-down) and the foreman has to inspect it, photograph it and fill out a damage report before the all clear: 10 to 15 s of you sitting still.</li>
         <li>Hit the horn as you lift off the ship: the lashers need a few seconds to get out of their huts to the stand, and the box should never sit there waiting for them.</li>
         <li>Swing timing depends only on rope length: long rope, slow swing. "Period" shows one full swing.</li>
         <li>Stop in two equal steps about half a period apart: ease to half speed, wait half a swing, then ease to zero.</li>
@@ -288,7 +289,7 @@ const hot=window.claude?.hot;
 
 const S={X:18,V:0,L:24,hv:0,th:0,om:0,landed:false,xl:0,yl:0,laden:false,boxCol:COLS[0],rows:[],lanes:[],lane:null,nextLane:null,pend:null,scs:[],src:null,dst:null,
   phase:'pick',target:null,t:0,cyc:null,moves:[],drills:[],last:null,lastBump:-9,lastContact:-9,drill:null,
-  fl:{W:false,L:false},restT:-9,sideT:-9,lastTouch:-9,lastRow:null,dmg:null,cones:[0,0,0,0],lp:null,unsafe:0};
+  fl:{W:false,L:false},restT:-9,sideT:-9,lastTouch:-9,lastRow:null,dmg:null,cones:[0,0,0,0],lp:null,unsafe:0,boxDmg:0,pickDmg:0,tagged:false,insp:false,reports:0};
 const newDmg=()=>({minor:0,heavy:0,leg:0,dir:1,top:null,shake:0,log:[]});S.dmg=newDmg();
 /* flippers: corner guides that flip down over each end of the spreader and wrap the box corner.
    Each has a straight inner face just outside the box side (FCL clearance) and a flared lower guide plate that opens
@@ -389,8 +390,21 @@ function comeQ(P,react,fromHut){
   q.push(goW(P));return q;
 }
 const homeQ=P=>[...(P.carry>0&&mode==='dis'?binQ(P):[]),{k:'go',x:HUT.x,z:P.s*(HUT.z-1.8)},{k:'in'}];
+/* a damaged box: before his cones the foreman walks to the dent on the waterside face, has a good look, photographs it,
+   shakes his head, fills out the damage report on his clipboard and slaps a DAMAGED tag on the box. About 10 s for a
+   dent, 14 s for heavy damage, on top of the usual. */
+const DENT={x:SX+1.22,z:4.2};
+function inspQ(P){
+  const hv=S.boxDmg>1,I={x:SX+2.15,z:DENT.z},ry=-Math.PI/2,w=(hv?4.2:1.2)+Math.random()*0.5;
+  const q=[{k:'go',x:I.x,z:I.z,ry},{k:'look',t:hv?2:1.5,ry},{k:'go',x:SX+2.5,z:DENT.z-0.6,ry:-Math.PI/2+0.35},{k:'photo',t:1.4,ry:-Math.PI/2+0.35},
+    {k:'shake',t:hv?1.2:0.8,ry},{k:'write',t:w,ry:-Math.PI/2+0.6},{k:'go',x:SX+1.75,z:DENT.z-0.7,ry},{k:'tag',t:0.8}];
+  const d=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),W={x:CW.x,z:P.s*CW.z},C1={x:SX+1,z:P.s*6.8};
+  const walk=(d(W,I)+0.75+0.95+d({x:SX+1.75,z:DENT.z-0.7},C1)-d(W,C1))/1.4;
+  q.extra=q.reduce((a,b)=>a+(b.t||0),0)+walk;return q;
+}
 function workQ(P){
   const goal=mode==='dis'?0:1,q=[];
+  if(P.i===1&&S.boxDmg&&!S.insp){const iq=inspQ(P);q.push(...iq);if(S.cyc)S.cyc.rep=iq.extra}
   [1,0].forEach(j=>{const c=P.i*2+j;if(S.cones[c]!==goal)q.push({k:'go',x:SX+(j?1:-1)*1.0,z:P.s*6.8},{k:'cone',c,t:2,ry:ryBox(P.s)})});
   q.push(goW(P),{k:'wave',t:1.2});return q;
 }
@@ -403,18 +417,22 @@ function crewCall(auto){
 }
 function crewLand(hard){
   CR.lt=S.t;
+  if(S.boxDmg&&!S.insp){if(CR.st!=='ready'&&CR.st!=='coming')crewCall(true);
+    note(`The foreman has spotted ${S.boxDmg>1?'heavy damage':'a dent'} on the box. He has to inspect it and fill out a damage report before you get the all clear: hold still.`,'bad',6500);return}
   if(CR.st==='ready')note(hard?'Hard landing on the stand. Now hold it dead still: the lashers are going in.':'On the stand. Hold it dead still, locked on: the lashers are going in for the cones.','',4500);
   else if(CR.st==='coming')note('On the stand. The lashers are still on their way: hold still.','',4000);
   else{crewCall(true);note('The lashers weren\'t out. They saw the box land and are coming now. Horn as you leave the ship so they\'re ready when it lands.','bad',6500)}
 }
 function crewMsg(){
   const goal=mode==='dis'?0:1,n=S.cones.filter(c=>c===goal).length;
+  const F=CR.P[1].cur,fk=F&&F.k;
+  if(CR.st==='work'&&S.boxDmg&&!S.insp)return fk==='write'?'Foreman writing the damage report':fk==='photo'?'Foreman photographing the damage':fk==='tag'?'Foreman tagging the box':'Foreman inspecting the damage';
   return CR.st==='work'?`Lashers on the cones · ${n}/4 · hold still`:CR.st==='clear'?'All clear':CR.st==='ready'?'Lashers going in · hold still':'Waiting for the lashers';
 }
 function crewStep(dt,p){
   const dis=mode==='dis';
   for(const P of CR.P){
-    let a=P.q[0];P.mv=0;P.work=Math.max(0,P.work-dt*4);P.wave=Math.max(0,P.wave-dt*3);
+    P.cur=P.q[0]||null;let a=P.q[0];P.mv=0;P.work=Math.max(0,P.work-dt*4);P.wave=Math.max(0,P.wave-dt*3);
     while(a){
       if(a.k==='out'){P.vis=true;P.x=HUT.x;P.z=P.s*(HUT.z-1.8);P.ry=P.s>0?Math.PI:0;P.q.shift();a=P.q[0];continue}
       if(a.k==='in'){P.vis=false;P.q.shift();a=P.q[0];continue}
@@ -425,7 +443,11 @@ function crewStep(dt,p){
       if(a.k==='cone'){P.work=1;P.ry=a.ry;if(a.e>=a.t){S.cones[a.c]=dis?0:1;P.carry=Math.max(0,P.carry+(dis?1:-1));SND.ev('cone');P.q.shift();a=P.q[0];continue}break}
       if(a.k==='bin'){P.work=0.6;P.ry=a.ry;if(a.e>=a.t){P.carry=dis?0:2;P.q.shift();a=P.q[0];continue}break}
       if(a.k==='wave'){P.wave=1;if(a.e>=a.t){P.q.shift();a=P.q[0];continue}break}
-      if(a.e>=a.t){P.q.shift();a=P.q[0];continue}break;
+      if(a.ry!=null)P.ry=a.ry;
+      if(a.k==='photo'&&!a.f&&a.e>0.8){a.f=1;SND.ev('shutter')}
+      if(a.k==='tag'&&a.e>=0.5&&!S.tagged){S.tagged=true;SND.ev('cone')}
+      if(a.e>=a.t){if(a.k==='tag'){S.insp=true;S.reports++;note(`Damage report done and the box is tagged. ${S.boxDmg>1?'Heavy damage':'A dent'} costs you about ${Math.round(S.cyc&&S.cyc.rep||12)} s on the stand.`,'bad',4500)}
+        P.q.shift();a=P.q[0];continue}break;
     }
   }
   const idle=CR.P.every(P=>!P.q.length),onStand=S.landed&&S.lp==='stand'&&S.phase==='stand',goal=dis?0:1;
@@ -454,7 +476,7 @@ function newScene(){
   S.dmg=newDmg();$('over').hidden=true;
   S.moves=[];S.drills=[];S.last=null;S.landed=false;S.hv=0;S.V=0;look.y=0;look.p=0;
   S.lastRow=null;S.fl.W=S.fl.L=false;syncFlipUI();
-  fillRows();clearSCs();S.lanes=LANES.map(x=>({x,box:null,sc:null}));S.pend=null;S.nextLane=null;S.lane=null;S.cones=[0,0,0,0];S.lp=null;S.unsafe=0;crewReset();
+  fillRows();clearSCs();S.lanes=LANES.map(x=>({x,box:null,sc:null}));S.pend=null;S.nextLane=null;S.lane=null;S.cones=[0,0,0,0];S.lp=null;S.unsafe=0;S.boxDmg=S.pickDmg=0;S.tagged=S.insp=false;S.reports=0;crewReset();
   if(mode==='load'){S.lane=pick(S.lanes);S.lane.box=pick(COLS)}
   if(mode==='catch')startCatch();
   else{
@@ -548,19 +570,22 @@ function impact(o,v,dir){
   if(o.n==='the sill beam'||o.n==='the crib'){
     if(E<5)return false;
     const leg=o.x0>-5?'waterside':'landside',sb=o.n==='the crib'?'crib on the landside sill beam':leg+' sill beam';
-    shake(Math.min(1,E/60));SND.ev('bump',Math.min(1.4,0.6+E/60));D.log.push({t:S.t,what:o.n,mm,heavy:E>=20});
+    shake(Math.min(1,E/60));SND.ev('bump',Math.min(1.4,0.6+E/60));D.log.push({t:S.t,what:o.n,mm,heavy:E>=20});boxHit(o,E>=20);
     if(E<20){D.minor++;note(`Hit the ${sb} at ${mm} m/min: dented`,'bad',4000);return true}
     D.heavy++;D.leg+=E/80;D.dir=dir||1;
     if(D.leg>=1){topple(D.dir,`${S.laden?'With a box on, you':'You'} hit the ${sb} at ${mm} m/min. The ${leg} leg buckled and the crane went over.`);return true}
     SND.ev('alarm');note(`Hard hit on the ${sb} at ${mm} m/min: the ${leg} leg is damaged (${Math.round(D.leg*100)}%). Another hit like that could bring the crane down.`,'bad',6500);return true;
   }
   if(E<6)return false;
-  shake(Math.min(0.6,E/80));const what=o.n||'a stack',hv=E>=25;D.log.push({t:S.t,what,mm,heavy:hv});
+  shake(Math.min(0.6,E/80));const what=o.n||'a stack',hv=E>=25;D.log.push({t:S.t,what,mm,heavy:hv});boxHit(o,hv);
   if(!hv){D.minor++;note(`Damage: dented ${what} at ${mm} m/min`,'bad',3500)}
   else{D.heavy++;SND.ev('bump',1.3);note(`Heavy damage: hit ${what} at ${mm} m/min${S.laden?' with a box on':''}`,'bad',4500)}
   return true;
 }
 const shake=k=>{S.dmg.shake=Math.max(S.dmg.shake,k)};
+/* the box takes the knock too: the one on the spreader, or the one you are about to pick if you came down on it hard.
+   1: dented, 2: heavy damage. The foreman inspects it on the stand. */
+function boxHit(o,hv){const k=hv?2:1;if(S.laden){if(S.phase!=='place'&&!S.insp)S.boxDmg=Math.max(S.boxDmg,k)}else if(S.phase==='pick'&&isTargetStack(o))S.pickDmg=Math.max(S.pickDmg,k)}
 /* the crane goes over: it pivots on the rail on the side it falls to, slowly at first, faster as it goes, until the boom
    (waterside) or the backreach (landside) hits; then it settles and the session is over */
 /* A crane failing, worked out properly in its own plane (x across the quay, y up). Three rigid pieces: the frame above the
@@ -778,7 +803,7 @@ function toggleLock(){
     S.laden=true;SND.ev('lock',true);
     if(mode==='dis'){S.boxCol=S.src.c[S.src.n-1];S.src.n--;S.lane=freeLane()}
     else{S.boxCol=S.lane.box||pick(COLS);S.lane.box=null;S.nextLane=freeLane(S.lane);dispatchSC(S.nextLane,'drop',pick(COLS))}
-    S.cones=mode==='dis'?[1,1,1,1]:[0,0,0,0];
+    S.cones=mode==='dis'?[1,1,1,1]:[0,0,0,0];S.boxDmg=S.pickDmg;S.pickDmg=0;S.tagged=false;S.insp=false;
     S.phase='stand';setTarget();rebuild();
     note(mode==='dis'?'Locked. It still has its cones in: take it to the twistlock stand. Horn for the lashers on the way.':'Locked. Take it to the twistlock stand for its cones. Horn for the lashers on the way.');
   }else if(S.phase==='place'&&S.laden){
@@ -790,16 +815,17 @@ function toggleLock(){
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const per=L=>2*Math.PI*Math.sqrt(L/g);
 function finishCycle(){
-  const c=S.cyc,m={time:S.t-(c.start??S.t),bumps:c.bumps,contacts:c.contacts,pick:c.pick,place:c.place,samp:c.samp,lw:c.lw||0,unsafe:c.unsafe||0};
-  S.moves.push(m);S.last=m;
+  const c=S.cyc,m={time:S.t-(c.start??S.t),bumps:c.bumps,contacts:c.contacts,pick:c.pick,place:c.place,samp:c.samp,lw:c.lw||0,unsafe:c.unsafe||0,rep:c.rep||0};
+  S.moves.push(m);S.last=m;S.boxDmg=S.pickDmg=0;S.tagged=S.insp=false;
   chooseJob();S.phase='pick';setTarget();newCyc(S.t);rebuild();coach(m);
   const gp=m.place?grade(m.place.vx):2,bc=m.bumps+m.contacts;
-  toast(`<b>Move ${S.moves.length} · ${m.time.toFixed(0)} s</b> · set-down <b class="g${gp}">${m.place?m.place.vx.toFixed(2):'–'} m/s</b><span>${m.unsafe?'<b class="g2">lifted on the lashers</b> · ':''}${m.lw>2?'waited '+m.lw.toFixed(0)+' s for the lashers · ':m.unsafe?'':'lashers ready · '}${bc?bc+' bump'+(bc>1?'s':'')+' · ':''}tips in the menu</span>`);
+  toast(`<b>Move ${S.moves.length} · ${m.time.toFixed(0)} s</b> · set-down <b class="g${gp}">${m.place?m.place.vx.toFixed(2):'–'} m/s</b><span>${m.unsafe?'<b class="g2">lifted on the lashers</b> · ':''}${m.rep?'<b class="g2">damage report +'+m.rep.toFixed(0)+' s</b> · ':''}${m.lw>2?'waited '+m.lw.toFixed(0)+' s for the lashers · ':m.unsafe?'':'lashers ready · '}${bc?bc+' bump'+(bc>1?'s':'')+' · ':''}tips in the menu</span>`);
   $('msg').hidden=true;
 }
 function coach(m){
   const p=m.place;let s;
   if(m.unsafe)s='You lifted off the stand while the lashers were still at the box. On a real crane that is how people get crushed. Hold the box dead still on the stand until the foreman gives the all clear, then hoist.';
+  else if(m.rep)s=`You damaged the box on the way to the stand, so the foreman had to inspect it, photograph it and fill out a damage report: about ${m.rep.toFixed(0)} s with the crane standing still. Come in under 30 m/min when you touch anything, and set down gently.`;
   else if(m.lw>2)s=`The box sat on the stand for ${m.lw.toFixed(0)} s waiting for the lashers. Hit the horn as you lift off the ship so they are out of the hut and waiting at the stand when the box lands.`;
   else if(m.contacts)s='You hit something hard on the way. Butting against a stack is fine if you come in under 30 m/min; otherwise get more height before trolleying.';
   else if(p&&p.vx>0.3)s=`You set down while it was still swinging (${p.vx.toFixed(2)} m/s sideways). At ${p.L.toFixed(0)} m of rope one full swing takes ${per(p.L).toFixed(1)} s. Start slowing earlier and split the stop in two, about ${(per(p.L)/2).toFixed(1)} s apart.`;
@@ -817,7 +843,7 @@ function renderSheet(){
   const M=S.moves,n=M.length;let items;
   if(mode==='catch'){const d=S.drills;items=[['Catches',d.length],['Average',d.length?(d.reduce((a,b)=>a+b,0)/d.length).toFixed(1)+' s':'–'],['Best',d.length?Math.min(...d).toFixed(1)+' s':'–']]}
   else{const avg=n?M.reduce((a,b)=>a+b.time,0)/n:0,sw=n?M.reduce((a,b)=>a+(b.place?b.place.vx:0),0)/n:0;
-    items=[['Moves',n],['Avg cycle',n?avg.toFixed(0)+' s':'–'],['Moves / hr',n?(3600/avg).toFixed(0):'–'],['Avg set-down swing',n?sw.toFixed(2)+' m/s':'–'],['Bumps',M.reduce((a,b)=>a+b.bumps,0)],['Contacts',M.reduce((a,b)=>a+b.contacts,0)],['Dents',S.dmg.minor],['Heavy damage',S.dmg.heavy],['Lifted on lashers',S.unsafe]];
+    items=[['Moves',n],['Avg cycle',n?avg.toFixed(0)+' s':'–'],['Moves / hr',n?(3600/avg).toFixed(0):'–'],['Avg set-down swing',n?sw.toFixed(2)+' m/s':'–'],['Bumps',M.reduce((a,b)=>a+b.bumps,0)],['Contacts',M.reduce((a,b)=>a+b.contacts,0)],['Dents',S.dmg.minor],['Heavy damage',S.dmg.heavy],['Lifted on lashers',S.unsafe],['Damage reports',S.reports]];
     if(S.dmg.leg)items.push(['Leg damage',Math.round(S.dmg.leg*100)+'%'])}
   $('stats').innerHTML=items.map(([k,v])=>`<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
   const row=(nm,r)=>r?`<span>${nm}</span><span class="g${grade(r.vx)}">${r.vx.toFixed(2)} m/s · ${GL[grade(r.vx)]}</span><span>${(r.off>0?'+':'')+(r.off*100).toFixed(0)} cm · ${r.vy.toFixed(1)} down</span>`:`<span>${nm}</span><span class="h">–</span><span class="h">–</span>`;
@@ -1035,18 +1061,43 @@ function init3d(){
   const coneG=new T3.ConeGeometry(0.075,0.13,8);coneG.rotateX(Math.PI);
   const cone=(par,x,y,z)=>{const g=new T3.Group();add(g,0.15,0.09,0.24,0,0,0,'#2c3034',false);const c=new T3.Mesh(coneG,mat('#2c3034'));c.position.y=-0.11;g.add(c);g.position.set(x,y,z);par.add(g);return g};
   const cones=[-1,1].flatMap(sz=>[-1,1].map(sx=>cone(spr,sx*1.08,-TIER-0.05,sz*5.95)));
+  /* damage on the box's waterside face where the foreman inspects it: scraped-off paint, a rusty dent, and (heavy) a buckled
+     crease; then his red DAMAGED tag */
+  const dent=new T3.Group(),dentH=new T3.Group(),tag=new T3.Group();spr.add(dent,dentH,tag);
+  {const fx=HW+0.012,y0=-TIER,sh=o=>new T3.MeshLambertMaterial({color:'#000',transparent:true,opacity:o,depthWrite:false});
+    const ov=(par,m,h,l,y,z,r=0,dx=0)=>{const q=new T3.Mesh(geo(0.02,h,l),m);q.position.set(fx+dx,y0+y,z);q.rotation.x=r;par.add(q);return q};
+    /* dent: the panel pushed in (shaded), corrugations crushed flat, scraped to bare steel, a little rust */
+    const m1=sh(0.22),m2=sh(0.3);ov(dent,m1,0.7,1.05,1.05,4.2);ov(dent,m2,0.36,0.6,1.02,4.25,0,0.002);
+    [[1.35,0.05,1.3,0.12],[1.2,0.04,1.0,-0.08],[0.9,0.035,0.8,0.2]].forEach(([y,h,l,r])=>{const m=add(dent,0.035,h,l,fx+0.006,y0+y,4.25,'#b9bfc3',false);m.rotation.x=r});
+    [[0.86,3.9],[1.28,4.6]].forEach(([y,z])=>add(dent,0.03,0.09,0.12,fx+0.007,y0+y,z,'#8a4f2a',false));
+    /* heavy: a wider buckled area with creases running off it and the bottom rail bent */
+    const m3=sh(0.2),m4=sh(0.55);ov(dentH,m3,1.4,1.7,1.0,4.1,0,0.003);
+    [[1.3,0.5,0.5],[0.75,-0.4,0.7],[1.0,1.0,1.4],[1.55,-0.9,1.1]].forEach(([y,r,l])=>ov(dentH,m4,0.05,l,y,4.15,r,0.005));
+    add(dentH,0.06,0.16,1.4,fx+0.03,y0+0.12,4.1,'#5a5550',false)}
+  {const fx=HW+0.012,y0=-TIER;add(tag,0.03,0.4,0.28,fx+0.01,y0+1.75,3.45,'#d23a2a',false);add(tag,0.035,0.08,0.22,fx+0.012,y0+1.82,3.45,'#f4f4f0',false);add(tag,0.035,0.05,0.16,fx+0.012,y0+1.65,3.45,'#f4f4f0',false)}
   /* the lashers: hi-vis shirts with silver tape, navy work pants, hard hats (the foreman's white) */
   function person(hat){
     const g=new T3.Group(),b=new T3.Group(),HV='#ff7518',PN='#1f2b45',RF='#d9e0e4',SK='#c99272',BT='#2a2420';g.add(b);
     const leg=x=>{const l=new T3.Group();l.position.set(x,0.95,0);add(l,0.17,0.88,0.19,0,-0.44,0,PN);add(l,0.17,0.1,0.3,0,-0.9,0.05,BT);b.add(l);return l};
     const lL=leg(-0.11),lR=leg(0.11);
     add(b,0.46,0.64,0.27,0,1.27,0,HV);add(b,0.47,0.06,0.28,0,1.12,0,RF);add(b,0.47,0.06,0.28,0,1.36,0,RF);
-    add(b,0.2,0.22,0.22,0,1.72,0,SK);add(b,0.28,0.12,0.3,0,1.86,0.01,hat);add(b,0.32,0.03,0.38,0,1.81,0.04,hat);
+    const hd=new T3.Group();hd.position.y=1.61;b.add(hd);
+    add(hd,0.2,0.22,0.22,0,0.11,0,SK);add(hd,0.28,0.12,0.3,0,0.25,0.01,hat);add(hd,0.32,0.03,0.38,0,0.2,0.04,hat);add(hd,0.16,0.04,0.02,0,0.14,0.115,'#1d2228',false);
     const arm=x=>{const a=new T3.Group();a.position.set(x,1.54,0);add(a,0.12,0.62,0.13,0,-0.3,0,HV);add(a,0.13,0.05,0.14,0,-0.42,0,RF);add(a,0.11,0.12,0.12,0,-0.66,0,'#7a7d78');
       const c=cone(a,0,-0.75,0.06);c.visible=false;b.add(a);return{a,c}};
     const aL=arm(-0.3),aR=arm(0.3);
-    return{g,b,lL,lR,aL,aR};
+    /* the foreman's kit: clipboard with the report sheet, a pen, his phone with its flash */
+    const clip=new T3.Group();clip.position.set(0,-0.72,0.08);aL.a.add(clip);add(clip,0.3,0.02,0.38,0,0,0,'#8a5a2b',false);add(clip,0.25,0.026,0.3,0,0,0.02,'#f4f2ea',false);
+    add(clip,0.12,0.03,0.04,0,0.002,-0.17,'#b8bcc0',false);[0.08,0.02,-0.04,-0.1].forEach(z=>add(clip,0.18,0.03,0.012,0.01,0.004,z+0.02,'#8c96a0',false));add(clip,0.06,0.03,0.05,0.06,0.004,-0.12,'#d23a2a',false);
+    const pen=new T3.Group();pen.position.set(0,-0.74,0.06);aR.a.add(pen);add(pen,0.02,0.16,0.02,0,-0.04,0,'#1d3f8a',false);
+    const ph=new T3.Group();ph.position.set(0,-0.73,0.07);aR.a.add(ph);add(ph,0.09,0.16,0.02,0,0,0,'#15181c',false);
+    const fl=new T3.Sprite(FLASH);fl.scale.set(1.1,1.1,1);fl.position.set(0,0.04,0.06);ph.add(fl);
+    clip.visible=pen.visible=ph.visible=fl.visible=false;
+    return{g,b,hd,lL,lR,aL,aR,clip,pen,ph,fl};
   }
+  const FLASH=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=64;const c2=cv.getContext('2d'),gr=c2.createRadialGradient(32,32,0,32,32,32);
+    gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.25,'rgba(235,245,255,.75)');gr.addColorStop(1,'rgba(220,235,255,0)');c2.fillStyle=gr;c2.fillRect(0,0,64,64);
+    return new T3.SpriteMaterial({map:new T3.CanvasTexture(cv),blending:T3.AdditiveBlending,depthWrite:false,transparent:true})})();
   const crew=[person('#f2d22e'),person('#f4f4f0')];crew.forEach(c=>{c.g.visible=false;sc.add(c.g)});
   function crew3d(t){
     CR.P.forEach((P,i)=>{const c=crew[i];c.g.visible=P.vis;if(!P.vis)return;
@@ -1057,7 +1108,19 @@ function init3d(){
       c.b.rotation.x=0.18*wk;c.b.position.y=-0.08*wk;
       c.aL.a.rotation.x=-sw*0.8+reach;c.aR.a.rotation.x=sw*0.8+reach;
       c.aR.a.rotation.z=0;if(P.wave>0){c.aR.a.rotation.x=-2.8*P.wave;c.aR.a.rotation.z=0.35*Math.sin(t*9)*P.wave}
-      c.aR.c.visible=P.carry>=1;c.aL.c.visible=P.carry>=2})}
+      c.aR.c.visible=P.carry>=1;c.aL.c.visible=P.carry>=2;
+      /* the foreman's inspection */
+      const k=P.cur&&P.cur.k,e=P.cur&&P.cur.e||0,ss=x=>Math.min(1,x*3);
+      c.hd.rotation.set(0,0,0);c.aL.a.rotation.z=0;if(!(P.wave>0))c.aR.a.rotation.z=0;c.clip.visible=c.pen.visible=c.ph.visible=c.fl.visible=false;
+      if(k==='look'){const u=ss(e);c.b.rotation.x=0.22*u;c.aR.a.rotation.x=-1.45*u+0.08*Math.sin(t*3);c.aL.a.rotation.z=-0.55*u;c.aL.a.rotation.x=0.35*u;
+        c.hd.rotation.x=0.25*Math.sin(e*1.7);c.hd.rotation.y=0.25*Math.sin(e*0.9)}
+      else if(k==='photo'){const u=ss(e);c.aR.a.rotation.x=c.aL.a.rotation.x=-1.75*u;c.aR.a.rotation.z=-0.42*u;c.aL.a.rotation.z=0.42*u;c.ph.visible=true;
+        c.fl.visible=e>0.8&&e<0.9||e>1.2&&e<1.28}
+      else if(k==='shake'){c.aL.a.rotation.z=-0.65;c.aR.a.rotation.z=0.65;c.aL.a.rotation.x=c.aR.a.rotation.x=0.45;c.hd.rotation.y=0.45*Math.sin(e*13);c.hd.rotation.x=0.15}
+      else if(k==='write'){const u=ss(e);c.clip.visible=c.pen.visible=true;c.aL.a.rotation.x=-1.05*u;c.aL.a.rotation.z=0.3*u;
+        c.aR.a.rotation.x=-0.95*u+0.07*Math.sin(t*19);c.aR.a.rotation.z=-0.32*u+0.07*Math.sin(t*13);c.hd.rotation.x=0.45*u+0.05*Math.sin(t*2.3)}
+      else if(k==='tag'){const u=Math.sin(Math.min(1,e)*Math.PI);c.aR.a.rotation.x=-1.5*u;c.b.rotation.x=0.12*u}
+    })}
   /* flippers: an arm hinged on top of each spreader corner that swings out over the end and down. Its head is an L of two
      guide plates around the box corner (one along the side, one across the end), each flaring outward at the bottom. */
   const flips=[],GR='#6cc04a',GD='#4f9a33',fl=Math.hypot(FG,FH),fa=Math.atan2(FG,FH),up=0.32,st=FD-FH+up,PT=0.035;
@@ -1714,7 +1777,7 @@ function init3d(){
     return{M,update,cam:camSet};
   }
   const smk=smoke3d();
-  return{R,sc,cam,mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,cones,crew3d,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,wreckPose,camM,
+  return{R,sc,cam,mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,cones,dent,dentH,tag,crew3d,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,wreckPose,camM,
     v:new T3.Vector3(),up:new T3.Vector3(0,1,0),a:new T3.Vector3(),b:new T3.Vector3(),d:new T3.Vector3()};
 }
 function rebuild3d(){
@@ -1733,7 +1796,7 @@ function render3d(p,dt){
   const kf=1-Math.exp(-10*dt);
   G.flips.forEach(f=>{const tg=S.fl[f.s>0?'W':'L']?0:f.stow;if(Math.abs(tg-f.a)>1e-3){f.a+=(tg-f.a)*kf;f.pv.rotation.x=f.a}});
   G.spr.position.set(p.x,p.y,0);G.load.visible=S.laden;if(S.laden)G.load.material=G.mat(S.boxCol,true);
-  G.cones.forEach((c,i)=>{c.visible=S.laden&&!!S.cones[i]});G.crew3d(S.t);
+  G.cones.forEach((c,i)=>{c.visible=S.laden&&!!S.cones[i]});G.dent.visible=S.laden&&S.boxDmg>0;G.dentH.visible=S.laden&&S.boxDmg>1;G.tag.visible=S.laden&&S.tagged;G.crew3d(S.t);
   const WR=S.dmg.top&&S.dmg.top.W,cm=G.wreckPose(WR);let wb=null;
   if(WR){wb=WR.body(S.X);p={x:WR.spr.x,y:WR.spr.y};G.spr.position.set(p.x,p.y,0)}
   G.ropes.forEach((m,i)=>{if(wb){const q=WR.wp(wb,S.X+RT[i][0],PV+2);G.a.set(q.x,q.y,RT[i][1])}else G.a.set(S.X+RT[i][0],PV+2,RT[i][1]);G.b.set(p.x+RB[i][0],p.y+2,RB[i][1]);G.d.subVectors(G.a,G.b);const len=G.d.length();
@@ -1878,6 +1941,8 @@ const SND=(()=>{
     /* the crane's horn: two blasts of a loud two-tone electric horn up on the machinery house */
     horn:()=>{const t0=ax.currentTime+d0,out=dst;[[0,0.42],[0.55,0.75]].forEach(([a,L])=>{const t=t0+a,g=ax.createGain(),lp=F('lowpass',2200,0.7);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.16,t+0.03);g.gain.setValueAtTime(0.16,t+L);g.gain.exponentialRampToValueAtTime(1e-4,t+L+0.12);
       W(lp,g,out);[392,494].forEach(f=>{const o=ax.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(lp);o.start(t);o.stop(t+L+0.15)})})},
+    /* the foreman's phone camera: a small shutter click */
+    shutter:()=>{hit(0,{nf:3200,nq:2,nv:0.05,nd:0.02});hit(0.07,{nf:2600,nq:2,nv:0.04,nd:0.025})},
     /* a cone coming out of (or going into) a casting, a long way below: a dull steel clack */
     cone:()=>{hit(0,{nf:R(1300,1700),nq:3,nv:0.05,nd:0.04});hit(0.06,{f:R(700,800),v:0.02,d:0.12})},
     /* the foreman on the radio: squelch, the all clear, squelch */
