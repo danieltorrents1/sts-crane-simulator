@@ -200,7 +200,7 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
     <h2>STS Crane Simulator</h2>
     <div class="seg" id="modes">
       <button data-mode="dis">Discharge<br>ship → lanes</button>
-      <button data-mode="tier">Tier off<br>8 high, road first</button>
+      <button data-mode="tier">Tier off<br>6 high, road first</button>
       <button data-mode="load">Load<br>lanes → ship</button>
       <button data-mode="catch">Swing catch<br>swinging load</button>
     </div>
@@ -232,7 +232,7 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
         <li>Twistlocks only find the corner castings if you are within about 5 cm. Further off, they sit on top of the castings: lift a touch, line up and come down again.</li>
         <li>Flippers are corner guides with flared ends. With them down, come down anywhere within about 15 cm and the flares slide down the box edge and gather the spreader onto it. Drop them where the next row is lower (or nothing is there), like when you work along a tier: next to a stack of the same height they have no room. More than 15 cm out they land on the box top and fold back.</li>
         <li>The boxes on deck are unlashed: with the lashings off and the twistlocks unlocked they sit on loose cones. Hit a stack hard and the top boxes shift on their cones, or go over the edge.</li>
-        <li>Tier off: every stack is 8 high. Take the top tier from the road side out to the river, then the next tier down.</li>
+        <li>Tier off: every stack is 6 high. Take the top tier from the road side out to the river, then the next tier down.</li>
       </ul>
     </section>
     <p class="info" id="info">ZPMC ZP16-2400 values: trolley 240 m/min, ~6 s to full speed; hoist 90/180 m/min.</p>
@@ -270,13 +270,14 @@ let GAZE=C.pitch; /* the cab camera's pitch, following the spreader (render3d) *
 /* rows on deck: 8 ft boxes (2.44 m) with a 4 cm gap, so butting against the next stack leaves you inside the twistlock tolerance */
 const ROWS=Array.from({length:15},(_,i)=>7.7+i*2.48);
 /* straddle-carrier lanes out the back (backreach), landside of the landside sill beam; lane 1 is nearest the legs */
-const LANES=[-36.5,-40.3,-44.1],LW=3.8;
+/* the portal: landside legs LGX (26 m rail gauge, owner 2026-12-04: 30.5 felt too long), A-frame apex AFX */
+const LGX=-26,AFX=LGX/2,LANES=[LGX-6,LGX-9.8,LGX-13.6],LW=3.8;
 /* twistlock stand: a low steel frame under the portal, just waterside of the landside sill beam and between the landside legs.
    Boxes come off the ship with the twistlocks (cones) still in their bottom castings, so they go onto the stand first, still
    locked on, and the lashers (a twistlocker and the foreman) come out of their huts and pull the cones; loading, they fit
    them. The crib (man cage) sits on top of the landside sill beam, right beside the stand: with a box on you need about
    13.2 m (CRIB) under the box to clear it. */
-const SX=-25.5,STH=1.2,CRIB=13.2;
+const SX=LGX+5,STH=1.2,CRIB=13.2;
 /* the straddle-carrier yard behind the quay (scenery3d builds it, the paving follows it): blocks of rows that run inland, xb the
    quay-side edge of each block and L its length inland; zb where each block starts along the quay and W its width */
 const YD={xb:[-72,-167.6],L:6*12.6,zb:Array.from({length:9},(_,j)=>-512+j*116),W:96};
@@ -284,7 +285,7 @@ const COLS=['#2f6fb5','#c8432f','#3c8a58','#8a9199','#d9822b','#6a58b0','#b9a23a
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let mode='dis';try{mode=localStorage.getItem('sts-mode')||'dis'}catch(e){}
 if(!['dis','tier','load','catch'].includes(mode))mode='dis';
-/* tier: tiering off, a discharge where every stack is 8 high and you take the top tier from the road side out to the river, then the next tier */
+/* tier: tiering off, a discharge where every stack is 6 high and you take the top tier from the road side out to the river, then the next tier */
 const isDis=()=>mode==='dis'||mode==='tier';
 const hot=window.claude?.hot;
 
@@ -314,8 +315,8 @@ function toast(html){$('msg').hidden=true;const el=$('toast');el.innerHTML=html;
 function rebuild(){buildObs();rebuild3d()}
 function buildObs(){
   const o=[{x0:-999,x1:999,top:SEA-14,n:'the seabed'},{x0:-999,x1:3,top:0,n:'the quay'},{x0:HX0,x1:HX1,top:MDK,n:"the ship's side"},{x0:HX0+0.16,x1:HX1-0.18,top:DECK-0.8,n:'the hatch coaming'},{x0:HX0+0.38,x1:HX1-0.42,top:DECK,n:'the hatch cover'},{x0:HX0,x1:HX0+0.2,top:MDK+1,n:"the ship's rail"},{x0:HX1-0.2,x1:HX1,top:MDK+1,n:"the ship's rail"},
-    {x0:-0.9,x1:0.9,top:SILL,n:'the sill beam'},{x0:-31.4,x1:-29.6,top:SILLB,n:'the sill beam'},
-    {x0:-31.7,x1:-29.3,top:CRIB,n:'the crib'},{x0:SX-1.3,x1:SX+1.3,top:STH,n:'the twistlock stand'}];
+    {x0:-0.9,x1:0.9,top:SILL,n:'the sill beam'},{x0:LGX-0.9,x1:LGX+0.9,top:SILLB,n:'the sill beam'},
+    {x0:LGX-1.2,x1:LGX+1.2,top:CRIB,n:'the crib'},{x0:SX-1.3,x1:SX+1.3,top:STH,n:'the twistlock stand'}];
   S.rows.forEach((r,i)=>{if(!r.n)return;const n='the row '+(i+1)+' stack',dx=rowDx(r);
     if(!dx)o.push({x0:r.x-HW,x1:r.x+HW,top:DECK+r.n*TIER,n,ri:i});
     else{if(r.sk>0)o.push({x0:r.x-HW,x1:r.x+HW,top:DECK+r.sk*TIER,n,ri:i});o.push({x0:r.x+dx-HW,x1:r.x+dx+HW,top:DECK+r.n*TIER,bot:r.sk?DECK+r.sk*TIER:undefined,n,ri:i})}});
@@ -335,13 +336,13 @@ function setTarget(){
 }
 /* bays come in tiers with the odd taller or shorter stack, so there are walls to butt against and tiers to work along */
 function fillRows(){
-  const base=mode==='load'?1+Math.floor(RND()*2):3+Math.floor(RND()*3),pk=a=>a[Math.floor(RND()*a.length)];
-  S.rows=ROWS.map(x=>{const r=RND();return{x,n:mode==='tier'?8:Math.max(mode==='load'?0:1,Math.min(7,base+(r<0.2?1:r<0.35?-1:0))),c:Array.from({length:8},()=>pk(COLS))}});
+  const base=mode==='load'?1+Math.floor(RND()*2):1+Math.floor(RND()*3),pk=a=>a[Math.floor(RND()*a.length)];
+  S.rows=ROWS.map(x=>{const r=RND();return{x,n:mode==='tier'?6:Math.max(mode==='load'?0:1,Math.min(5,base+(r<0.2?1:r<0.35?-1:0))),c:Array.from({length:8},()=>pk(COLS))}});
 }
 /* discharge works along the top tier from the waterside; load fills the lowest tier from the landside; each next job is the row beside the last one when it can be */
 function chooseJob(){
   const dis=isDis();
-  let o=S.rows.filter(r=>dis?r.n>0:r.n<7);if(!o.length){fillRows();o=S.rows}
+  let o=S.rows.filter(r=>dis?r.n>0:r.n<5);if(!o.length){fillRows();o=S.rows}
   const best=dis?Math.max(...o.map(r=>r.n)):Math.min(...o.map(r=>r.n));
   o=o.filter(r=>r.n===best);
   /* tiering off always takes the next box from the road side (the row nearest the quay); otherwise the row beside the last one when it can */
@@ -489,14 +490,14 @@ function newScene(){
   else{
     S.laden=false;S.drill=null;S.phase='pick';chooseJob();setTarget();
     S.X=isDis()?S.target.x-6:S.target.x+8;S.L=Math.max(PV-C.lift,PV-(DECK+Math.max(...S.rows.map(r=>r.n))*TIER+4));/* start 4 m above the tallest stack */S.th=0;S.om=0;newCyc(null);
-    $('coach').textContent=isDis()?(mode==='tier'?'Tiering off: every stack is 8 high, all 40s. Take the top tier from the road side out to the river, one row at a time, then the next tier down. ':'')+'Land on the box marked in yellow and lock it. It comes off with its cones in, so land it on the twistlock stand by the landside legs and hold it there while the lashers pull them, then set it down in the marked lane out the back.':'Pick the box from the marked lane out the back, land it on the twistlock stand so the lashers can fit its cones, then land it on the yellow-marked spot on deck. Straddle carriers drop the next box in a lane while you are on the ship.';
+    $('coach').textContent=isDis()?(mode==='tier'?'Tiering off: every stack is 6 high, all 40s. Take the top tier from the road side out to the river, one row at a time, then the next tier down. ':'')+'Land on the box marked in yellow and lock it. It comes off with its cones in, so land it on the twistlock stand by the landside legs and hold it there while the lashers pull them, then set it down in the marked lane out the back.':'Pick the box from the marked lane out the back, land it on the twistlock stand so the lashers can fit its cones, then land it on the yellow-marked spot on deck. Straddle carriers drop the next box in a lane while you are on the ship.';
   }
   $('lockBtn').hidden=$('flW').hidden=$('flL').hidden=mode==='catch';
   rebuild();
 }
 function startCatch(){
   S.laden=true;S.boxCol=pick(COLS);S.landed=false;S.phase='pick';
-  S.L=PV-C.lift+Math.random()*26;S.X=-27+Math.random()*22;S.V=0;S.A=0;S.hv=0;S.perch=null;S.ps=0;S.slk=0;
+  S.L=PV-C.lift+Math.random()*26;S.X=LGX+3.5+Math.random()*22;S.V=0;S.A=0;S.hv=0;S.perch=null;S.ps=0;S.slk=0;
   const A=1.0+Math.random()*1.4;S.th=(Math.random()<.5?-1:1)*Math.asin(A/S.L);S.om=0;
   S.target=null;S.drill={t0:S.t,calm:0,done:null,at:0};
   $('coach').textContent='The load starts swinging. Catch it: just before it comes through under you, drive with it at its speed so it carries on under you, then ease off in two steps half a period apart. Done when swing stays under 15 cm with the trolley stopped for a second.';
@@ -544,7 +545,7 @@ function step(h,cT,cH){
      set down can: keep lowering and the ropes pay out slack until the slack-rope switch trips at SLK. Hoisting winds it in first */
   let goal=cH*(cH>0?vUp:vDn);
   if(S.landed&&goal<0)goal=S.laden?Math.max(goal,-SLC):0;
-  if(goal<0&&!S.landed&&!S.perch&&S.X<-22)goal=Math.max(goal,-softCap(vDn));
+  if(goal<0&&!S.landed&&!S.perch&&S.X<LGX+8.5)goal=Math.max(goal,-softCap(vDn));
   S.hv+=Math.max(-aH*h,Math.min(aH*h,goal-S.hv));
   if(S.slk>=SLK&&S.hv<0){S.hv=0;if(!S.slkN){S.slkN=true;note('Slack rope: the hoist has stopped lowering. Hoist to take up the slack before you lift.','bad',5000)}}
   if(S.landed){
@@ -700,22 +701,22 @@ function wreck(d,lean,floor,wet,spr){
   const H=0.001,K=WK_K,HY=WK_HY,gr=9.81,EV=[];let t=0,live=false,acc=0,calm=0,done=false;
   const ev=(k,x,y,e,o)=>EV.push(Object.assign({k,x,y,e:e||0,t},o||{}));
   const mkB=(n,m,I,cx,cy,pts)=>({n,m,I,cx,cy,x:cx,y:cy,a:0,vx:0,vy:0,w:0,fx:0,fy:0,t:0,c:1,s:0,pts,tc:pts.map(()=>0),tw:pts.map(()=>0),lh:-9,lE:0,cc:2*Math.sqrt(4e5*m/6)});
-  const U=mkB('U',900,435600,-24,40,[[0,K,1.6],[-30.5,K,1.6],[-62.5,HY-1.5,0],[-62.5,HY+1.5,0],[-59.5,HY+1.5,0],[-44.5,HY+1.5,0],[-59.5,HY+6.5,0],[-44.5,HY+6.5,0],
-    [-15,TY+29,0],[-15,TY+27,0],[-40,HY-1.5,0],[-20,HY-1.5,0],[0,HY-1.5,0],[-40,HY+1.5,0],[-20,HY+1.5,0],[3,HY+1.5,0],[0,K+13,0],[0,K+26,0],[-30.5,K+13,0],[-30.5,K+26,0],[-7.5,TY+15,0],[-23,TY+15,0],
+  const U=mkB('U',900,435600,-24,40,[[0,K,1.6],[LGX,K,1.6],[-62.5,HY-1.5,0],[-62.5,HY+1.5,0],[-59.5,HY+1.5,0],[-44.5,HY+1.5,0],[-59.5,HY+6.5,0],[-44.5,HY+6.5,0],
+    [AFX,TY+29,0],[AFX,TY+27,0],[-40,HY-1.5,0],[-20,HY-1.5,0],[0,HY-1.5,0],[-40,HY+1.5,0],[-20,HY+1.5,0],[3,HY+1.5,0],[0,K+13,0],[0,K+26,0],[LGX,K+13,0],[LGX,K+26,0],[AFX/2,TY+15,0],[(LGX+AFX)/2,TY+15,0],
     ...[-55,-50,-45,-35,-30,-25,-15,-10,-5].flatMap(x=>[[x,HY-1.5,0],[x,HY+1.5,0]])]);U.ne=22;
   /* contact points every ~2.7 m along the boom halves, so a boom lying across stacks or the hull can't pass between them.
      ne: the point count the impact energies are scaled for (sounds and effects were tuned with the original few points) */
   const B1=mkB('B1',140,22600,25,HY,Array.from({length:17},(_,i)=>3+i*2.75).flatMap(x=>[[x,HY-1.5,0],[x,HY+1.5,0]]));B1.ne=10;
   const B2=mkB('B2',80,4340,59.75,HY,Array.from({length:11},(_,i)=>47+i*2.55).flatMap(x=>[[x,HY-1.5,0],[x,HY+1.5,0]]));B2.ne=8;
   const BS=[U,B1,B2];
-  if(lean){const px=d>0?0:-30.5,c=Math.cos(-d*lean),s=Math.sin(-d*lean);for(const b of BS){const rx=b.x-px,ry=b.y;b.x=px+c*rx-s*ry;b.y=s*rx+c*ry;b.a=-d*lean}}
+  if(lean){const px=d>0?0:LGX,c=Math.cos(-d*lean),s=Math.sin(-d*lean);for(const b of BS){const rx=b.x-px,ry=b.y;b.x=px+c*rx-s*ry;b.y=s*rx+c*ry;b.a=-d*lean}}
   const P={x:0,y:0};
   const trig=()=>{for(const b of BS){b.c=Math.cos(b.a);b.s=Math.sin(b.a)}};
   function wp(b,lx,ly,o=P){const rx=lx-b.cx,ry=ly-b.cy;o.x=b.x+b.c*rx-b.s*ry;o.y=b.y+b.s*rx+b.c*ry;return o}
   function F(b,X,Y,fx,fy){b.fx+=fx;b.fy+=fy;b.t+=(X-b.x)*fy-(Y-b.y)*fx}
   trig();
   /* lower legs */
-  const LG=[0,-30.5].map((x,i)=>({x,i,L0:0,Lr:0,th0:0,Fs:0,Fa:0,e:0,dm:i===(d>0?0:1),hold:null,gone:false,lift:false}));
+  const LG=[0,LGX].map((x,i)=>({x,i,L0:0,Lr:0,th0:0,Fs:0,Fa:0,e:0,dm:i===(d>0?0:1),hold:null,gone:false,lift:false}));
   for(const L of LG){wp(U,L.x,K);L.L0=L.Lr=Math.hypot(P.x-L.x,P.y);L.th0=Math.atan2(-(P.x-L.x),P.y)-U.a}
   const KA=4e6,CA=6e4,KR=2e7,CR=4e6,MP=25000;
   function cap(L){if(!L.dm)return 2.5*L.Fs*Math.exp(-L.e/3);
@@ -825,7 +826,7 @@ function wkFloor(rows){const N=360,tb=new Float32Array(N+1),h=x=>x<3?0:(x<HX0||x
 const wkWet=x=>x>=3&&(x<HX0||x>HX1);
 
 /* the forestays as line segments for three.js (both sides of the boom), straight where nothing has happened */
-const WK_SA=[-12,TY+26],WK_SB=[[40,TY+2.5],[65,TY+2.5]],_s2=new Float32Array(18);
+const WK_SA=[AFX+3,TY+26],WK_SB=[[40,TY+2.5],[65,TY+2.5]],_s2=new Float32Array(18);
 function stayLines(W,z0,arr){let o=0;
   for(let j=0;j<2;j++){let br=false;
     if(W){W.stay(W.stays[j],_s2,0);br=W.stays[j].br}else for(let i=0;i<=8;i++){const f=i/8;_s2[2*i]=WK_SA[0]+(WK_SB[j][0]-WK_SA[0])*f;_s2[2*i+1]=WK_SA[1]+(WK_SB[j][1]-WK_SA[1])*f}
@@ -1189,11 +1190,11 @@ function init3d(){
   /* straddle-carrier lanes out the back: each lane is a box-wide slot between two yellow lines; the straddle carrier's
      legs run in the 1.4 m between slots. A steel cable-trench cover runs between lane 1 and the landside rail. */
   LANES.forEach(x=>[-1,1].forEach(s=>add(ST,0.13,0.02,140,x+s*(HW+0.02),0.03,0,'#e8bf1e',false)));
-  add(ST,0.62,0.02,2816,-31.95,0.022,0,'#4e565b',false);add(ST,0.48,0.02,2816,-31.95,0.03,0,'#8c959a',false);
+  add(ST,0.62,0.02,2816,LGX-1.45,0.022,0,'#4e565b',false);add(ST,0.48,0.02,2816,LGX-1.45,0.03,0,'#8c959a',false);
   {const cv=document.createElement('canvas');cv.width=64;cv.height=40;const c2=cv.getContext('2d');c2.fillStyle='#c9cfd1';c2.fillRect(0,0,64,40);
     c2.fillStyle='#3d4448';for(let x=6;x<60;x+=5)c2.fillRect(x,5,2.4,30);c2.strokeStyle='#8a9296';c2.lineWidth=3;c2.strokeRect(1.5,1.5,61,37);
     const gm=new T3.MeshLambertMaterial({map:new T3.CanvasTexture(cv)});
-    [[-38.4,4],[-38.4,-17],[-42.2,13],[-42.2,-24],[-40.3,-31],[-34.1,22],[-21,-17],[-12,9]].forEach(([x,z])=>{const g0=new T3.Mesh(geo(0.75,0.02,1.15),gm);g0.position.set(x,0.025,z);g0.receiveShadow=true;ST.add(g0)})}
+    [[-38.4,4],[-38.4,-17],[-42.2,13],[-42.2,-24],[-40.3,-31],[-34.1,22],[-21,-17],[-12,9]].forEach(([x,z])=>{if(x<-30)x+=LGX+30.5;const g0=new T3.Mesh(geo(0.75,0.02,1.15),gm);g0.position.set(x,0.025,z);g0.receiveShadow=true;ST.add(g0)})}
   LANES.forEach((x,i)=>{const cv=document.createElement('canvas');cv.width=128;cv.height=128;const c2=cv.getContext('2d');
     c2.fillStyle='#e8bf1e';c2.font='bold 96px sans-serif';c2.textAlign='center';c2.textBaseline='middle';c2.fillText(String(i+1),64,70);
     const m=new T3.Mesh(new T3.PlaneGeometry(1.9,1.9),new T3.MeshBasicMaterial({map:new T3.CanvasTexture(cv),transparent:true,depthWrite:false,opacity:.85}));
@@ -1232,7 +1233,7 @@ function init3d(){
       b(1.86,0.75,0.06,0,1.5,0.56,AL);                                          /* headboard behind the cab */
       [-0.8,0.8].forEach(x=>b(0.14,0.12,0.04,x,0.9,2.99,'#b8202a',false));[-0.79,0.79].forEach(x=>b(0.3,0.06,0.9,x,0.78,1.45,DK,false)) /* tail lights, rear guards */
     })}
-  [0,-30.5].forEach(x=>add(ST,0.3,0.16,2816,x,0.08,0,'#3b3f44',false));
+  [0,LGX].forEach(x=>add(ST,0.3,0.16,2816,x,0.08,0,'#3b3f44',false));
   /* our ship's hull, in its real plan: 38.3 m beam from z -158 to +80, the bow flaring in to the stem at +120, a slightly narrower
      flat transom at -170 (290 m overall). A red antifouling band shows above the water, dark blue topsides to the main deck */
   {const pts=[];for(let z=SHIP.stern;z<=SHIP.stem;z+=4)pts.push(new T3.Vector2(SHX+shipHW(z),-z));pts.push(new T3.Vector2(SHX,-SHIP.stem));
@@ -1247,11 +1248,11 @@ function init3d(){
   const wh='#e9edf0';
   /* in the pieces it would come apart in if it went over: CRN the frame above the lower legs, the boom in two halves, the
      lower legs in 6 m halves, the forestays */
-  const CB1=new T3.Group(),CB2=new T3.Group(),LX=[0,-30.5],CLG=LX.map(x=>[0,6].map(y=>{const g=new T3.Group();[-9.8,9.8].forEach(z=>add(g,1.6,6,1.6,0,3,z,wh));g.position.set(x,y,0);return g}));
+  const CB1=new T3.Group(),CB2=new T3.Group(),LX=[0,LGX],CLG=LX.map(x=>[0,6].map(y=>{const g=new T3.Group();[-9.8,9.8].forEach(z=>add(g,1.6,6,1.6,0,3,z,wh));g.position.set(x,y,0);return g}));
   LX.forEach(x=>{[-9.8,9.8].forEach(z=>add(CRN,1.6,TY-1-WK_K,1.6,x,(TY-1+WK_K)/2,z,wh));add(CRN,1.8,2.5,21.2,x,(x?SILLB:SILL)-1.25,0,'#cdd4da')});
-  [-9.8,9.8].forEach(z=>add(CRN,30.5,1.4,0.9,-15.25,TIE+0.7,z,wh));
+  [-9.8,9.8].forEach(z=>add(CRN,-LGX,1.4,0.9,LGX/2,TIE+0.7,z,wh));
   /* the crib (man cage), sitting on top of the landside sill beam between the legs: yellow frame, mesh sides, lifting lugs */
-  {const MC='#e8b417',x0=-30.5,w=2.4,y0=SILLB,h=CRIB-SILLB,d=5.6;
+  {const MC='#e8b417',x0=LGX,w=2.4,y0=SILLB,h=CRIB-SILLB,d=5.6;
     add(CRN,w,0.1,d,x0,y0+0.05,0,MC);add(CRN,w,0.08,d,x0,y0+h-0.04,0,MC);
     [-1,1].forEach(a=>[-1,1].forEach(b=>add(CRN,0.1,h,0.1,x0+a*(w/2-0.05),y0+h/2,b*(d/2-0.05),MC)));
     [-1,1].forEach(b=>add(CRN,0.08,h,0.08,x0+b*(w/2-0.05),y0+h/2,0,MC));
@@ -1261,7 +1262,7 @@ function init3d(){
   [-7.5,7.5].forEach(z=>{add(CRN,65.5,3,1.4,-29.75,TY+1,z,wh);add(CB1,44,3,1.4,25,TY+1,z,wh);add(CB2,25.5,3,1.4,59.75,TY+1,z,wh)});
   add(CRN,15,5,17,-52,TY+5,0,'#d3d9de');
   [61.4,65.8,70.2].forEach(x=>[-7.5,7.5].forEach(z=>add(CB2,2.4,3.08,1.48,x,TY+1,z,'#c8412f')));
-  const stay=[];[-7.5,7.5].forEach(z=>stay.push(-15,TY+28,z,0,TY+2.5,z,-15,TY+28,z,-30.5,TY+2.5,z));
+  const stay=[];[-7.5,7.5].forEach(z=>stay.push(AFX,TY+28,z,0,TY+2.5,z,AFX,TY+28,z,LGX,TY+2.5,z));
   const sg=new T3.BufferGeometry();sg.setAttribute('position',new T3.Float32BufferAttribute(stay,3));CRN.add(new T3.LineSegments(sg,new T3.LineBasicMaterial({color:'#e9edf0'})));
   const cstP=new Float32Array(192),cstG=new T3.BufferGeometry();cstG.setAttribute('position',new T3.BufferAttribute(cstP,3));stayLines(null,0,cstP);
   const cstL=new T3.LineSegments(cstG,new T3.LineBasicMaterial({color:'#e9edf0'}));cstL.frustumCulled=false;
@@ -1465,7 +1466,7 @@ function init3d(){
   /* the spreader's power and control cable, from the reel on the spreader up to the trolley */
   const cable=new T3.Mesh(new T3.CylinderGeometry(0.03,0.03,1,6),mat('#e9ecee'));TOP.add(cable);
   const TQ=new T3.Quaternion(),TZ=new T3.Vector3(0,0,1),TA=new T3.Matrix4(),TB=new T3.Matrix4();let tKey='';
-  function tilt(a,d){const k=a.toFixed(5)+'|'+d;if(k===tKey)return;tKey=k;const px=d>0?0:-30.5;TQ.setFromAxisAngle(TZ,-d*a);
+  function tilt(a,d){const k=a.toFixed(5)+'|'+d;if(k===tKey)return;tKey=k;const px=d>0?0:LGX;TQ.setFromAxisAngle(TZ,-d*a);
     TOP.matrix.makeTranslation(px,0,0).multiply(TA.makeRotationFromQuaternion(TQ)).multiply(TB.makeTranslation(-px,0,0));TOP.matrixWorldNeedsUpdate=true}
   const tiltCam=c=>{c.position.applyMatrix4(TOP.matrix);c.quaternion.premultiply(TQ)};
   /* our crane coming down: pose its pieces from the wreck, hang the trolley on whatever piece it is on, and hand back the
@@ -1620,17 +1621,17 @@ function init3d(){
     const WH='#e9edf0',W2='#cfd6dc',RD='#c8412f',DK='#3c4147',GL='#2e3b46',YS='#f0b81c',ropeL=[];
     function crane(b,x0,z0,sx,ang,tx,sy,P){
       const X=x=>x0+sx*x,K=P?WK_K:0;
-      [0,-30.5].forEach(x=>{[-9.8,9.8].forEach(dz=>{box(b,1.6,TY-1-K,1.6,X(x),(TY-1+K)/2,z0+dz,WH,{sk:8});if(!P)box(b,2,1.3,4.6,X(x),0.65,z0+dz,DK,{sk:8})});
+      [0,LGX].forEach(x=>{[-9.8,9.8].forEach(dz=>{box(b,1.6,TY-1-K,1.6,X(x),(TY-1+K)/2,z0+dz,WH,{sk:8});if(!P)box(b,2,1.3,4.6,X(x),0.65,z0+dz,DK,{sk:8})});
         box(b,1.8,2.5,21.2,X(x),(x?SILLB:SILL)-1.25,z0,W2);box(b,1.5,1.5,21.2,X(x),TY-0.75,z0,WH)});
-      [-9.8,9.8].forEach(dz=>box(b,30.5,1.4,0.9,X(-15.25),TIE+0.7,z0+dz,WH));
+      [-9.8,9.8].forEach(dz=>box(b,-LGX,1.4,0.9,X(LGX/2),TIE+0.7,z0+dz,WH));
       const c=Math.cos(ang),s=Math.sin(ang),hy=TY+1,bp=k=>[X(3+c*k),hy+s*k];
       [-7.5,7.5].forEach(dz=>{const z=z0+dz;let p,q;
         box(b,65.5,3,1.4,X(-29.75),hy,z,WH);
         (P?[[0,44,WH],[44,55,WH]]:[[0,55,WH]]).concat([[55,57.4,RD],[57.4,59.8,WH],[59.8,62.2,RD],[62.2,64.6,WH],[64.6,67,RD],[67,69.5,WH]]).forEach(([k0,k1,col])=>{p=bp(k0);q=bp(k1);beam(P?(k1<=44.01?P.b1:P.b2):b,p[0],p[1],z,q[0],q[1],z,3,1.4,col)});
-        [0,-30.5].forEach(x=>{const f=k=>[X(x)+(X(-15)-X(x))*k,TY+2.5+25.5*k];[[0,0.72,WH],[0.72,0.86,RD],[0.86,1,WH]].forEach(([k0,k1,col])=>{p=f(k0);q=f(k1);beam(b,p[0],p[1],z,q[0],q[1],z,1.2,1.2,col)})});
-        if(!P)[37,62].forEach(k=>{q=bp(k);beam(b,X(-12),TY+26,z,q[0],q[1]+1.5,z,0.45,0.45,W2)});
-        beam(b,X(-15),TY+28,z,X(-58),TY+2.5,z,0.45,0.45,W2)});
-      box(b,1.5,1.5,13.6,X(-15),TY+28,z0,RD);box(b,15,5,17,X(-52),TY+5,z0,W2);box(b,15.2,0.4,17.2,X(-52),TY+7.7,z0,'#aab3ba');
+        [0,LGX].forEach(x=>{const f=k=>[X(x)+(X(AFX)-X(x))*k,TY+2.5+25.5*k];[[0,0.72,WH],[0.72,0.86,RD],[0.86,1,WH]].forEach(([k0,k1,col])=>{p=f(k0);q=f(k1);beam(b,p[0],p[1],z,q[0],q[1],z,1.2,1.2,col)})});
+        if(!P)[37,62].forEach(k=>{q=bp(k);beam(b,X(AFX+3),TY+26,z,q[0],q[1]+1.5,z,0.45,0.45,W2)});
+        beam(b,X(AFX),TY+28,z,X(-58),TY+2.5,z,0.45,0.45,W2)});
+      box(b,1.5,1.5,13.6,X(AFX),TY+28,z0,RD);box(b,15,5,17,X(-52),TY+5,z0,W2);box(b,15.2,0.4,17.2,X(-52),TY+7.7,z0,'#aab3ba');
       if(tx!=null){box(b,6,2.6,14.4,X(tx),TY+0.9,z0,'#f3f5f7');box(b,2.1,2.4,1.97,X(tx-1.9),TY-4.65,z0,GL);
         if(sy!=null){box(b,2.44,0.5,12.1,X(tx),sy+0.25,z0,YS);[-1,1].forEach(a=>[-5,5].forEach(e=>ropeL.push(X(tx+a),TY-0.4,z0+e,X(tx+a),sy+0.5,z0+e)))}}
     }
@@ -1640,11 +1641,11 @@ function init3d(){
        lashing bridges in the gaps, one tier high forward of the deckhouse, two aft; the deckhouse (accommodation 24 m wide, 10
        decks, wheelhouse with wings over the full beam, mast) and the funnel on its engine casing; raised forecastle and
        breakwater at the bow. Decorative stacks are what a ship looks like part worked in Brisbane: under the SOLAS sightline
-       forward of the bridge (500 m ahead), up to 10 tiers aft of it, ragged row to row, wing rows dropping off where the bow
+       forward of the bridge (500 m ahead), up to 8 tiers aft of it (owner 2026-12-04: two tiers lower than before), ragged row to row, wing rows dropping off where the bow
        narrows. The worked bay (z 0) is the game's own; bay 65's hold is open for the crane next door */
     {const GRY='#8b939b',YL='#e8bf1e',WHT='#ecebe4',WIN='#2b3640';
       const rowsAt=z=>ROWS.filter(x=>Math.abs(x-SHX)+HW+0.5<shipHW(z+6.2));
-      const maxT=z=>z===39||z===52?2:z>=104?5:z>=65?6:z>=26?7:z>=-13?8:z>=-39?9:10; /* 39 and 52 worked down, so bay 65 stays in view */
+      const maxT=z=>z===39||z===52?2:z>=104?3:z>=65?4:z>=26?5:z>=-13?6:z>=-39?7:8; /* 39 and 52 worked down, so bay 65 stays in view */
       for(const z of SHIP.bays){const rs=rowsAt(z),x0=rs[0]-HW-0.2,x1=rs[rs.length-1]+HW+0.2,w=x1-x0;
         if(z===0)continue; /* the worked bay's coaming and covers are in init3d, where they take shadows */
         box(S1,w+0.4,DECK-0.8-MDK,12.6,(x0+x1)/2,(MDK+DECK-0.8)/2,z,'#4b535b',{sk:8});
@@ -1673,13 +1674,13 @@ function init3d(){
       [[SHX-8,112],[SHX+8,112],[SHX-10,-164],[SHX+10,-164],[SHX,-166]].forEach(([x,z])=>box(S1,2.4,1.6,2.4,x,MDK+(z>0?3.8:0.8),z,'#4f5a63',{sk:8}))}
     /* the next berth: a second ship being worked */
     const tower=(b,w,d,x,y,z,l)=>{for(const [h,col] of l){box(b,w,h,d,x,y+h/2,z,col);y+=h}};
-    box(S1,50,MDK-SEA-1.6,232,29,(MDK+SEA+1.6)/2,356,'#28354d');box(S1,50,4.1,232,29,SEA-0.45,356,'#9a3328');box(S1,38,MDK-SEA+1,14,29,(MDK+SEA-1)/2,479,'#28354d');box(S1,24,MDK-SEA+1,10,29,(MDK+SEA-1)/2,491,'#28354d');
-    tower(S1,40,12,29,MDK,305,[[14,'#ecebe4'],[1.2,GL],[2.8,'#ecebe4'],[1.2,GL],[2.8,'#ecebe4']]);box(S1,44,0.6,13,29,MDK+22.3,305,'#d8d8d0');
-    tower(S1,7,6,29,MDK,297,[[9,'#ecebe4'],[2.5,'#b23a2c']]);
-    [249,262,275,288,320,333,346,359,372,385,398,411,424,437,450].forEach(z=>{box(S1,48.5,0.8,12.5,29,DECK-0.4,z,'#5d6670');box(S1,48.9,DECK-0.8-MDK,12.6,29,(MDK+DECK-0.8)/2,z,'#4b535b',{sk:8});
+    box(S1,HX1-HX0,MDK-SEA-1.6,232,SHX,(MDK+SEA+1.6)/2,356,'#28354d');box(S1,HX1-HX0,4.1,232,SHX,SEA-0.45,356,'#9a3328');box(S1,29,MDK-SEA+1,14,SHX,(MDK+SEA-1)/2,479,'#28354d');box(S1,18,MDK-SEA+1,10,SHX,(MDK+SEA-1)/2,491,'#28354d');
+    tower(S1,31,12,SHX,MDK,305,[[14,'#ecebe4'],[1.2,GL],[2.8,'#ecebe4'],[1.2,GL],[2.8,'#ecebe4']]);box(S1,HX1-HX0-4,0.6,13,SHX,MDK+22.3,305,'#d8d8d0');
+    tower(S1,7,6,SHX,MDK,297,[[9,'#ecebe4'],[2.5,'#b23a2c']]);
+    [249,262,275,288,320,333,346,359,372,385,398,411,424,437,450].forEach(z=>{box(S1,HX1-HX0-1.5,0.8,12.5,SHX,DECK-0.4,z,'#5d6670');box(S1,HX1-HX0-1.1,DECK-0.8-MDK,12.6,SHX,(MDK+DECK-0.8)/2,z,'#4b535b',{sk:8});
       /* the rows touch, so a box's side is only drawn where the next stack is lower */
-      const R19=Array.from({length:19},(_,i)=>7.7+i*2.48),hs=R19.map((x,i)=>{const edge=Math.min(i,18-i);return Math.max(0,Math.min(7,Math.round(rr(2,7.5)-(edge<2?2-edge:0))))});
-      R19.forEach((x,i)=>{for(let t=0;t<hs[i];t++)box(S2,2.44,TIER-0.02,12.1,x-1,DECK+t*TIER+TIER/2,z,pk(YC),{sk:(t<hs[i]-1?12:8)|(hs[i+1]>t?1:0)|(i>0&&hs[i-1]>t?2:0),v0:DECK+t*TIER,ao:0.82})})});
+      const hs=ROWS.map((x,i)=>{const edge=Math.min(i,ROWS.length-1-i);return Math.max(0,Math.min(5,Math.round(rr(0,5.5)-(edge<2?2-edge:0))))});
+      ROWS.forEach((x,i)=>{for(let t=0;t<hs[i];t++)box(S2,2.44,TIER-0.02,12.1,x,DECK+t*TIER+TIER/2,z,pk(YC),{sk:(t<hs[i]-1?12:8)|(hs[i+1]>t?1:0)|(i>0&&hs[i-1]>t?2:0),v0:DECK+t*TIER,ao:0.82})})});
     /* tug alongside our ship */
     function tug(b){box(b,9,2.75,24,0,-1.225,0,'#2a2e33');box(b,9,0.5,24,0,0.4,0,'#b8342a');box(b,6.4,3.25,6,0,-0.975,15,'#2a2e33');box(b,6.8,1,1,0,0,18.5,'#111');
       box(b,6,2.8,9,0,2.05,2,'#e8e8e2');tower(b,5.2,4.6,0,3.45,4,[[1.1,'#e8e8e2'],[0.75,'#22303a']]);box(b,5.6,0.3,5,0,5.45,4,'#e8e8e2');box(b,1.8,2.8,1.6,0,4.85,-1.6,'#c23b2f');
@@ -1813,7 +1814,7 @@ function init3d(){
     const FR=new T3.Frustum(),PM=new T3.Matrix4(),SPH=new T3.Sphere(new T3.Vector3(),7);
     const NQ=new T3.Quaternion(),NZA=new T3.Vector3(0,0,1),NM=new T3.Matrix4(),NM2=new T3.Matrix4();let nKey='';
     function nRopes(x,sx,y){let o=0;for(const a of [-1,1])for(const e of [-5,5]){rp[o++]=x+a;rp[o++]=TY-0.4;rp[o++]=NZ+e;rp[o++]=sx+a;rp[o++]=y+0.5;rp[o++]=NZ+e}rg.attributes.position.needsUpdate=true}
-    function nTilt(a,d){const k=a.toFixed(4)+d;if(k===nKey)return;nKey=k;const px=d>0?0:-30.5;NQ.setFromAxisAngle(NZA,-d*a);
+    function nTilt(a,d){const k=a.toFixed(4)+d;if(k===nKey)return;nKey=k;const px=d>0?0:LGX;NQ.setFromAxisAngle(NZA,-d*a);
       nG.matrix.makeTranslation(px,0,0).multiply(NM.makeRotationFromQuaternion(NQ)).multiply(NM2.makeTranslation(-px,0,0));nG.matrixWorldNeedsUpdate=true}
     function neighbour(dt,T,cam){
       /* LAN race: this is the other phone's crane */
@@ -1909,7 +1910,7 @@ function init3d(){
        looks the same as it did to them */
     let RW=null;const _f=new T3.Vector3();
     function rwRest(){gP.forEach(g=>{g.matrix.identity();g.matrixWorldNeedsUpdate=true});
-      legM.forEach((q,i)=>q.forEach((m,j)=>{m.matrix.makeTranslation(i?-30.5:0,6*j,0);m.matrixWorldNeedsUpdate=true}));
+      legM.forEach((q,i)=>q.forEach((m,j)=>{m.matrix.makeTranslation(i?LGX:0,6*j,0);m.matrixWorldNeedsUpdate=true}));
       stayLines(null,NZ,stP);stG.attributes.position.needsUpdate=true;if(nTr.parent!==nG)nG.add(nTr)}
     rwRest();
     function rwPose(){const W=RW;[W.U,W.B1,W.B2].forEach((b,i)=>{W.mat(b,gP[i].matrix);gP[i].matrixWorldNeedsUpdate=true});
@@ -2362,7 +2363,7 @@ function perf(ms){
 const SND=(()=>{
   const AC=window.AudioContext||window.webkitAudioContext;
   /* rail joints along the trolley girder and boom (x, m) and how hard each one hits; 3 is the boom hinge */
-  const JOINTS=[[-30.5,0.8],[-12,0.7],[3,1.45],[21,0.75],[40,0.7]],WB=3;
+  const JOINTS=[[LGX,0.8],[-12,0.7],[3,1.45],[21,0.75],[40,0.7]],WB=3;
   let ax=null,out,dst,far,d0=0,NB,tr,ho,wind,lastV0=0,lastX=null,acc=0,trB=true,hoB=true,tS=0,hS=0,crk=0,rat=0,lastEx=null;
   const P=new Map();
   /* glide a parameter toward v, touching it only when the value really moves (keeps each automation list short) */
@@ -2502,7 +2503,7 @@ const RM={on:false,buf:[],rows:null,lanes:[],get(){ /* the other crane, shown ~1
   return{X:l(A.X,B.X),px:l(A.px,B.px),py:l(A.py,B.py),ta:l(A.ta,B.ta),td:B.td,ld:B.ld,c:B.c}}};
 let RND=Math.random;
 const seeded=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const RACEV=3; /* race protocol: bump when the bay or ship changes, so mismatched phones refuse to race */
+const RACEV=4; /* race protocol: bump when the bay or ship changes, so mismatched phones refuse to race */
 const NET=(()=>{
   const N={race:null,conn:false,role:null};
   let pc=null,dc=null,stream=null,scanOn=false,onCode=null,myCode='',sendT=0,lastB='',lastSc='',lastCd=null,gen=0;

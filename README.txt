@@ -22,6 +22,6 @@ The cab: drag the middle of the view to look around it (a touch close to either 
 
 Ropes and spreader: once the spreader is landed the hoist only creeps down, so set a box down and keep lowering and the ropes go slowly slack, up to half a metre before the slack-rope switch stops it; hoist slowly to wind the slack in before it lifts, or the box snatches. Don't trolley while landed: the ropes come taut at an angle and drag it off sideways. Knock a stack side and the spreader bounces back a little and rocks on its ropes, far more when a box corner clips a lower stack than when it meets a full face. Land half on a box and the spreader rolls toward the open side and slides off. Wind across the quay leans the load; the screen in the cab shows it.
 
-Unlashed boxes: on deck the boxes sit on loose cones. Trolley into a stack hard and the top boxes shift, or fall off the stack, over the side or onto the quay. Tier off (menu): every stack 8 high, discharged tier by tier from the road side out to the river.
+Unlashed boxes: on deck the boxes sit on loose cones. Trolley into a stack hard and the top boxes shift, or fall off the stack, over the side or onto the quay. Tier off (menu): every stack 6 high, discharged tier by tier from the road side out to the river.
 
 The ship is modelled on the 19-row container ships that call at Brisbane: about 340 m long, the hatch covers 15 m above the quay, the bridge just aft of midships with the funnel further aft, and the stacks forward kept low enough for the bridge to see the sea ahead.

@@ -9,11 +9,11 @@ const {chromium,devices}=require('playwright');
    for(let i=0;i<240*8&&!S.landed;i++)__step(1/240,0,-1);
    out.push(['stack drop',JSON.stringify({minor:S.dmg.minor,heavy:S.dmg.heavy}),document.getElementById('msg').textContent]);
    // 2: medium sill hit with a box: leg damage, no topple
-   __ev("S.dmg=newDmg();S.laden=true;S.landed=false;S.X=-24;S.th=0;S.om=0;S.V=0;S.hv=0;S.L=PV-8;");
-   for(let i=0;i<240*6;i++){__step(1/240,S.X>-26.9?-0.45:0,0)}
+   __ev("S.dmg=newDmg();S.laden=true;S.landed=false;S.X=LGX+6.5;S.th=0;S.om=0;S.V=0;S.hv=0;S.L=PV-8;");
+   for(let i=0;i<240*6;i++){__step(1/240,__ev("S.X")>__ev("LGX")+3.6?-0.45:0,0)}
    out.push(['sill 1',JSON.stringify({leg:S.dmg.leg.toFixed(2),top:!!S.dmg.top}),document.getElementById('msg').textContent]);
    // 3: full speed into the sill: topple
-   __ev("S.dmg=newDmg();S.laden=true;S.landed=false;S.X=-18;S.th=0;S.om=0;S.V=0;S.hv=0;S.L=PV-8;");
+   __ev("S.dmg=newDmg();S.laden=true;S.landed=false;S.X=LGX+12.5;S.th=0;S.om=0;S.V=0;S.hv=0;S.L=PV-8;");
    for(let i=0;i<240*9&&!S.dmg.top;i++)__step(1/240,-1,0); /* 9 s: the box hangs ~7 m behind the trolley at full acceleration */
    out.push(['sill full',JSON.stringify({leg:S.dmg.leg.toFixed(2),top:S.dmg.top&&S.dmg.top.d}),document.getElementById('msg').textContent]);
    return out});
