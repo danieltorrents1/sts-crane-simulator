@@ -12,11 +12,13 @@ Sound starts with your first touch. If you hear nothing, the iPhone is in Silent
 
 LAN race: both phones on the same Wi-Fi or one phone's Personal Hotspot (no internet needed). Menu > Host a race on one, Menu > Join a race on the other, and scan each other's QR code. Allow the camera when asked. If the other crane goes over, your view swings round to watch it come down: the legs buckle, the frame racks over and the boom lands on the ship or hangs on its stays.
 
+Spreader: a yellow twin-lift spreader with its headblock sheaves at each end of the main frame, the cable reel, and indicator lamps on top (repeated at the corners). The flippers take nearly 3 seconds to swing down or up, like the real hydraulics, so drop them early.
+
 Twistlock stand: boxes come off the ship with their cones in. Land them on the stand by the landside legs (under the crib on the back sill beam), keep them locked on and hold still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. They walk out of their huts the moment the box lands on the stand: hold still while they do the cones.
 
 Damaged boxes: knock a box on the way to the stand (or set it down hard) and the foreman inspects it on the stand, photographs it, fills out a damage report and tags it before the all clear: 10 to 15 s lost.
 
-The cab: drag the middle of the view to look around it (a touch close to either stick never turns the view). The lamps along the bottom of the front glass show landed (amber), locked (green) and unlocked (red), the screen on the front-right post shows load, hoist height, trolley position and wind, and the joysticks on the armrests move with yours.
+The cab: drag the middle of the view to look around it (a touch close to either stick never turns the view). The lamps along the bottom of the front glass repeat the spreader's own lights: blue landed (the twistlocks are down in the castings, so you can lock or unlock), green locked, red unlocked. The twistlocks take about a second to turn, and the hoist won't lift until green or red comes on. The view follows the spreader up and down, as your eyes would; the screen on the front-right post shows load, hoist height, trolley position and wind, and the joysticks on the armrests move with yours.
 
 Ropes and spreader: set a box down and keep lowering and the ropes go slack; hoist slowly to wind the slack in before it lifts, or the box snatches. Land half on a box and the spreader rolls toward the open side and slides off. Wind across the quay leans the load; the screen in the cab shows it.
 

@@ -244,6 +244,7 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
         <li>Matching a swing: as the box comes through under you, drive at its speed and it carries on under you at that speed, with no swing. The trolley needs about a second to reach walking pace, so start the push just before the box gets to you, not when it is already past.</li>
         <li>To then stop without putting the swing back in, ease off in two steps half a period apart.</li>
         <li>Taller stack next to your target? Come in against its side slowly, then lower: the spreader or box slides down it and lands lined up and dead. Hitting faster than 30 m/min counts as a contact.</li>
+        <li>Spreader lights, on the spreader and on the lamp bar in the cab: blue landed (the twistlocks are down in the castings, so you can lock or unlock), green locked, red unlocked. The twistlocks take about a second to turn: the hoist won't lift until green or red comes on.</li>
         <li>Twistlocks only find the corner castings if you are within about 5 cm. Further off, they sit on top of the castings: lift a touch, line up and come down again.</li>
         <li>Flippers are corner guides with flared ends. With them down, come down anywhere within about 15 cm and the flares slide down the box edge and gather the spreader onto it. Drop them where the next row is lower (or nothing is there), like when you work along a tier: next to a stack of the same height they have no room. More than 15 cm out they land on the box top and fold back.</li>
         <li>The boxes on deck are unlashed: with the lashings off and the twistlocks unlocked they sit on loose cones. Hit a stack hard and the top boxes shift on their cones, or go over the edge.</li>
@@ -284,16 +285,21 @@ const $=id=>document.getElementById(id);
 /* heights from the ZPMC manual: lift 42 m above rail, cab access landing 45.2 m, machinery house 50.5 m.
    TY: trolley (ropes leave its sheaves at TY-0.5). The headblock sheaves sit 2 m above the spreader twistlocks and the ropes
    hang parallel, so the spreader moves like a pendulum of length L hung from PV = TY-0.5-2: 6.5 m of rope at full lift. */
-const g=9.81,TY=51,PV=TY-2.5,TIER=2.59,HW=1.22,DECK=15,CHAS=1.5,SILL=15,SILLB=14,TIE=15;
+const g=9.81,TY=51,PV=TY-2.5,TIER=2.59,HW=1.22,DECK=15,CHAS=1.5,SILL=11,SILLB=11,TIE=15;
 /* the ship and the water (research, 2026-12): a 19-row ship has a 48.2 m beam (hull sides HX0..HX1 about the row centre 30.02); loaded
    to 13 m it shows ~16.4 m of freeboard: main deck MDK, coamings and pontoon hatch covers on top, the stacking plane DECK 15 m above
    the quay. SEA: the water 4 m below the quay (Brisbane quays are 4-6 m above low water; mid tide) */
 const SEA=-4,HX0=5.92,HX1=54.12,MDK=DECK-2.6,SHX=30.02;
-/* SILL: top of the waterside sill beam; SILLB: the back (landside) sill beam, a bit lower; TIE: clear height under the portal
-   ties along each side of the crane, so machinery can drive through under them */
+/* SILL: top of the waterside sill beam; SILLB: the back (landside) sill beam; TIE: clear height under the portal ties along each
+   side of the crane, so machinery can drive through under them. Owner (2026-12-04): the side beams have 15 m clearance and the
+   sill beams sit about 4 m below that; his photo down from the cab puts both sill tops at 10-11 m */
 /* tt/tdt: seconds to full trolley speed and to stop from it. hl/he: lowering speed with a box/empty; hlu/heu: hoisting up. Top speeds are half again the crane's 90/180
    rating; the stick's response curve is unchanged. slow/sz/sa: soft touch-down out the back (see softCap) */
-const C={tv:260,tt:4,tdt:3,hl:90,he:180,hlu:135,heu:270,htl:2.1,hte:3.8,tol:0.05,slow:0.5,sz:2.8,sa:0.7,lift:42,damp:0.004,cd:2.5,ce:4.6,pitch:-1.2};
+const C={tv:260,tt:4,tdt:3,hl:90,he:180,hlu:135,heu:270,htl:2.1,hte:3.8,tol:0.05,slow:0.5,sz:2.8,sa:0.7,lift:42,damp:0.004,cd:6.5,ce:4.6,pitch:-1};
+let GAZE=C.pitch; /* the cab camera's pitch, following the spreader (render3d) */
+/* cd: the cab eye sits 6.5 m landside of the hoist ropes. Measured from the owner's photo straight down from the cab with a box
+   on the stand: the box (12.19 m long) and the rope lines, which meet below the camera, put the spreader 6.5 m waterside of the
+   point under the eye. With it that far back, the view follows the spreader's height (GAZE) to keep it in sight from full lift to the stand */
 /* rows on deck: 8 ft boxes (2.44 m) with a 4 cm gap, so butting against the next stack leaves you inside the twistlock tolerance */
 const ROWS=Array.from({length:19},(_,i)=>7.7+i*2.48);
 /* straddle-carrier lanes out the back (backreach), landside of the landside sill beam; lane 1 is nearest the legs */
@@ -302,8 +308,8 @@ const LANES=[-36.5,-40.3,-44.1],LW=3.8;
    Boxes come off the ship with the twistlocks (cones) still in their bottom castings, so they go onto the stand first, still
    locked on, and the lashers (a twistlocker and the foreman) come out of their huts and pull the cones; loading, they fit
    them. The crib (man cage) sits on top of the landside sill beam, right beside the stand: with a box on you need about
-   16 m (CRIB) under the box to clear it. */
-const SX=-25.5,STH=1.2,CRIB=16;
+   13.2 m (CRIB) under the box to clear it. */
+const SX=-25.5,STH=1.2,CRIB=13.2;
 /* the straddle-carrier yard behind the quay (scenery3d builds it, the paving follows it): blocks of rows that run inland, xb the
    quay-side edge of each block and L its length inland; zb where each block starts along the quay and W its width */
 const YD={xb:[-72,-167.6],L:6*12.6,zb:Array.from({length:9},(_,j)=>-512+j*116),W:96};
@@ -325,6 +331,8 @@ const newDmg=()=>({minor:0,heavy:0,leg:0,dir:1,top:null,shake:0,log:[]});S.dmg=n
    out by FG (Bromma's flipper "gather": 155 mm) over FH. Tip FD below the twistlocks, FT plate and frame thickness.
    Without flippers the twistlock cones only find the castings within C.tol (25-50 mm per Bromma). */
 const FD=0.5,FH=0.24,FG=0.155,FT=0.06,FCL=0.015;
+/* Bromma STS45 data: flippers swing 180 degrees in 3-5 s (ours 164 degrees: FLT 2.7 s), twistlocks turn 90 degrees in about 1 s (TWL) */
+const FLT=2.7,TWL=1;
 let OBS=[],paused=false;
 const look={y:0,p:0},BL={y:0,p:0};let cine=null; /* cine: the view turning by itself to watch the other crane come down */ /* BL: looking around during a smoke break */
 const now=()=>performance.now();
@@ -340,7 +348,7 @@ function rebuild(){buildObs();rebuild3d()}
 function buildObs(){
   const o=[{x0:-999,x1:999,top:SEA-14,n:'the seabed'},{x0:-999,x1:3,top:0,n:'the quay'},{x0:HX0,x1:HX1,top:MDK,n:"the ship's side"},{x0:6.08,x1:53.94,top:DECK-0.8,n:'the hatch coaming'},{x0:6.3,x1:53.7,top:DECK,n:'the hatch cover'},{x0:HX0,x1:HX0+0.2,top:MDK+1,n:"the ship's rail"},{x0:HX1-0.2,x1:HX1,top:MDK+1,n:"the ship's rail"},
     {x0:-0.9,x1:0.9,top:SILL,n:'the sill beam'},{x0:-31.4,x1:-29.6,top:SILLB,n:'the sill beam'},
-    {x0:-31.3,x1:-29.7,top:CRIB,n:'the crib'},{x0:SX-1.3,x1:SX+1.3,top:STH,n:'the twistlock stand'}];
+    {x0:-31.7,x1:-29.3,top:CRIB,n:'the crib'},{x0:SX-1.3,x1:SX+1.3,top:STH,n:'the twistlock stand'}];
   S.rows.forEach((r,i)=>{if(!r.n)return;const n='the row '+(i+1)+' stack',dx=rowDx(r);
     if(!dx)o.push({x0:r.x-HW,x1:r.x+HW,top:DECK+r.n*TIER,n,ri:i});
     else{if(r.sk>0)o.push({x0:r.x-HW,x1:r.x+HW,top:DECK+r.sk*TIER,n,ri:i});o.push({x0:r.x+dx-HW,x1:r.x+dx+HW,top:DECK+r.n*TIER,bot:r.sk?DECK+r.sk*TIER:undefined,n,ri:i})}});
@@ -505,7 +513,7 @@ function crewStep(dt,p){
 function newCyc(start){S.cyc={start,bumps:0,contacts:0,pick:null,place:null,samp:[],ns:0}}
 function newScene(){
   S.dmg=newDmg();$('over').hidden=true;
-  S.moves=[];S.drills=[];S.last=null;S.landed=false;S.hv=0;S.V=0;S.A=0;S.slk=S.slkM=0;S.slkN=false;S.ps=0;S.perch=null;
+  S.moves=[];S.drills=[];S.last=null;S.landed=false;S.tw=0;S.hv=0;S.V=0;S.A=0;S.slk=S.slkM=0;S.slkN=false;S.ps=0;S.perch=null;
   S.debris.forEach(d=>{if(d.o&&G)G.sc.remove(d.o)});S.debris=[];dbFl=null;look.y=0;look.p=0;
   S.lastRow=null;S.fl.W=S.fl.L=false;S.fa={W:0,L:0};S.fdef={W:0,L:0};syncFlipUI();
   fillRows();clearSCs();S.lanes=LANES.map(x=>({x,box:null,sc:null}));S.pend=null;S.nextLane=null;S.lane=null;S.cones=[0,0,0,0];S.lp=null;S.unsafe=0;S.boxDmg=S.pickDmg=0;S.tagged=S.insp=false;S.reports=0;crewReset();
@@ -546,8 +554,10 @@ const SLK=3,PSLIP=0.3,RA=0.9;let WIND=1;
 const windAt=t=>3+4*(0.5+0.5*Math.sin(t*0.045)*Math.cos(t*0.017+1));
 function step(h,cT,cH){
   S.t+=h;
-  /* flippers swing at a steady hydraulic rate (0.8 s up or down); folded back by a box top, they spring down again once clear */
-  for(const k of 'WL'){S.fa[k]+=Math.max(-h/0.8,Math.min(h/0.8,(S.fl[k]?1:0)-S.fa[k]));S.fdef[k]*=Math.exp(-h/0.12)}
+  /* flippers swing at a steady hydraulic rate (FLT up or down); folded back by a box top, they spring down again once clear */
+  for(const k of 'WL'){S.fa[k]+=Math.max(-h/FLT,Math.min(h/FLT,(S.fl[k]?1:0)-S.fa[k]));S.fdef[k]*=Math.exp(-h/0.12)}
+  /* twistlocks turning (TWL after LOCK or UNLOCK): the hoist won't lift until they are confirmed locked or unlocked */
+  if(S.tw>0){S.tw=Math.max(0,S.tw-h);if(cH>0)cH=0}
   /* trolley drive: speed follows the stick, ramping up at the acceleration rate and down at the (quicker) braking rate, the corners
      rounded off over 0.3 s (jerk limited) like a crane's drive, so a stick blip doesn't kick the load with a step in acceleration */
   const vT=C.tv/60,tg=cT*vT,aT=vT/(Math.abs(tg)<Math.abs(S.V)||tg*S.V<0?C.tdt:C.tt);
@@ -964,14 +974,14 @@ function toggleLock(){
   if(!S.landed||S.lp!==S.phase){note(S.landed&&S.lp==='stand'?'Keep it locked on. Hoist away to '+S.target.name+'.':'Land on the target first');return}
   if(S.phase==='stand'){note('Keep it locked on and hold still: the lashers work the cones with the box on the spreader. Wait for the all clear.');return}
   if(S.phase==='pick'&&!S.laden){
-    S.laden=true;SND.ev('lock',true);
+    S.laden=true;S.tw=TWL;SND.ev('lock',true);
     if(isDis()){S.boxCol=S.src.c[S.src.n-1];S.src.n--;if(S.src.sk>=S.src.n){S.src.sk=null;S.src.dx=0}S.lane=freeLane()}
     else{S.boxCol=S.lane.box||pick(COLS);S.lane.box=null;S.nextLane=freeLane(S.lane);dispatchSC(S.nextLane,'drop',pick(COLS))}
     S.cones=isDis()?[1,1,1,1]:[0,0,0,0];S.boxDmg=S.pickDmg;S.pickDmg=0;S.tagged=false;S.insp=false;
     S.phase='stand';setTarget();rebuild();
     note(isDis()?'Locked. It still has its cones in: take it to the twistlock stand.':'Locked. Take it to the twistlock stand for its cones.');
   }else if(S.phase==='place'&&S.laden){
-    S.laden=false;SND.ev('lock',false);
+    S.laden=false;S.tw=TWL;SND.ev('lock',false);
     if(isDis()){S.lane.box=S.boxCol;S.pend=S.lane}else{S.dst.c[S.dst.n]=S.boxCol;S.dst.n++;S.lane=S.nextLane}
     finishCycle();
   }
@@ -1236,13 +1246,13 @@ function init3d(){
   LX.forEach(x=>{[-9.8,9.8].forEach(z=>add(CRN,1.6,TY-1-WK_K,1.6,x,(TY-1+WK_K)/2,z,wh));add(CRN,1.8,2.5,21.2,x,(x?SILLB:SILL)-1.25,0,'#cdd4da')});
   [-9.8,9.8].forEach(z=>add(CRN,30.5,1.4,0.9,-15.25,TIE+0.7,z,wh));
   /* the crib (man cage), sitting on top of the landside sill beam between the legs: yellow frame, mesh sides, lifting lugs */
-  {const MC='#e8b417',x0=-30.5,w=1.6,y0=SILLB,h=CRIB-SILLB,d=3;
+  {const MC='#e8b417',x0=-30.5,w=2.4,y0=SILLB,h=CRIB-SILLB,d=5.6;
     add(CRN,w,0.1,d,x0,y0+0.05,0,MC);add(CRN,w,0.08,d,x0,y0+h-0.04,0,MC);
     [-1,1].forEach(a=>[-1,1].forEach(b=>add(CRN,0.1,h,0.1,x0+a*(w/2-0.05),y0+h/2,b*(d/2-0.05),MC)));
     [-1,1].forEach(b=>add(CRN,0.08,h,0.08,x0+b*(w/2-0.05),y0+h/2,0,MC));
     const mm=new T3.MeshLambertMaterial({color:'#5d6166',transparent:true,opacity:0.45,depthWrite:false});
     [[w,h,0.02,x0,y0+h/2,d/2-0.05],[w,h,0.02,x0,y0+h/2,-d/2+0.05],[0.02,h,d,x0+w/2-0.05,y0+h/2,0],[0.02,h,d,x0-w/2+0.05,y0+h/2,0]].forEach(([a,b,c,x,y,z])=>{const m=new T3.Mesh(geo(a,b,c),mm);m.position.set(x,y,z);CRN.add(m)});
-    [-1,1].forEach(a=>[-1,1].forEach(b=>add(CRN,0.12,0.18,0.06,x0+a*0.6,y0+h+0.09,b*1.3,MC)))}
+    [-1,1].forEach(a=>[-1,1].forEach(b=>add(CRN,0.12,0.18,0.06,x0+a*0.9,y0+h+0.09,b*2.5,MC)))}
   [-7.5,7.5].forEach(z=>{add(CRN,65.5,3,1.4,-29.75,TY+1,z,wh);add(CB1,44,3,1.4,25,TY+1,z,wh);add(CB2,25.5,3,1.4,59.75,TY+1,z,wh)});
   add(CRN,15,5,17,-52,TY+5,0,'#d3d9de');
   [61.4,65.8,70.2].forEach(x=>[-7.5,7.5].forEach(z=>add(CB2,2.4,3.08,1.48,x,TY+1,z,'#c8412f')));
@@ -1268,7 +1278,7 @@ function init3d(){
       const o=new T3.Mesh(g,b.map?new T3.MeshLambertMaterial({map:b.map,vertexColors:true}):VC);o.castShadow=k==='c';o.receiveShadow=true;ST.add(o)}}
   ST.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});ST.updateMatrixWorld(true);CRN.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});PARTS.forEach(g=>g.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false}));
   const bay=new T3.Group(),laneG=new T3.Group(),scG=new T3.Group(),trol=new T3.Group(),cab=new T3.Group(),spr=new T3.Group();TOP.add(CRN,trol,spr,...PARTS);sc.add(bay,laneG,scG,TOP);trol.add(cab);
-  add(trol,6,2.6,14.4,0,TY+0.9,0,'#f3f5f7');
+  add(trol,11,2.6,14.4,-2.5,TY+0.9,0,'#f3f5f7');[-0.8,0.8].forEach(z=>add(trol,0.25,3.1,0.25,-C.cd+0.6,TY+0.9-1.3-1.55,z,'#f3f5f7'));
   const bar='#1c232a';
   [-0.95,0.95].forEach(z=>{add(cab,2.1,0.07,0.07,0.6,-1.25,z,bar,false);add(cab,0.07,2.4,0.07,1.65,-0.05,z,bar,false);add(cab,0.07,2.4,0.07,-0.45,-0.05,z,bar,false)});
   [-0.45,1.65].forEach(x=>add(cab,0.07,0.07,1.97,x,-1.25,0,bar,false));
@@ -1276,7 +1286,7 @@ function init3d(){
   cab.position.set(-C.cd,TY-C.ce,0);
   /* the cab inside, after modern STS cabs (cab makers' sheets, ISO 7752-5, PEMA's cab guidance): black window frames, a dark lining
      so the glass doesn't reflect, the suspended seat's armrest consoles with the master controllers and their buttons, the CMS touch
-     screen on the front-right post, the lamp bar along the bottom of the front glass (landed, locked, unlocked), roller blind and
+     screen on the front-right post, the lamp bar along the bottom of the front glass (landed blue, locked green, unlocked red), roller blind and
      wiper, radio, the split air conditioner, a jacket on its hook, the extinguisher. Nothing sits in the view down through the floor
      glass, so the spreader stays in sight. Cab coordinates: x waterside, y up, z along the quay, seated eye at 0,0,0, floor -1.25,
      roof 1.15. Static parts are one merged mesh; the screen, the lamps and the two controllers are small meshes of their own. */
@@ -1319,12 +1329,31 @@ function init3d(){
     /* the master controllers tilt with your sticks: left hoist (pull back to hoist), right trolley (push for out) */
     const joy=[-1,1].map(s=>{part(0.026,0.13,0.026,0,0.065,0,'#111');part(0.05,0.09,0.045,0,0.15,0,'#2a2a2a');part(0.03,0.012,0.03,0,0.198,0,s<0?'#c0392b':'#e8c21c');
       const m=build(new T3.MeshLambertMaterial({vertexColors:true}));m.position.set(-0.29,-0.6,s*0.43);return m});
-    return{cv,cms,lamps,joy,st:'',t:0,on:[new T3.Color('#ffcc33'),new T3.Color('#39f56a'),new T3.Color('#ff3b2e')],off:[new T3.Color('#3d3424'),new T3.Color('#1d3324'),new T3.Color('#3a1f1d')]}})();
-  const Y1='#f0b81c';
-  [-1.05,1.05].forEach(x=>add(spr,0.32,0.5,12.1,x,0.25,0,Y1));
-  [-5.9,5.9].forEach(z=>add(spr,2.44,0.5,0.36,0,0.25,z,Y1));
-  add(spr,2.2,0.6,3.4,0,0.6,0,'#e2a614');add(spr,1.6,1.1,2.8,0,1.45,0,'#3d4650');
-  [-1.05,1.05].forEach(x=>[-5.9,5.9].forEach(z=>add(spr,0.2,0.14,0.2,x,-0.07,z,'#222',false)));bake(spr);
+    return{cv,cms,lamps,joy,st:'',t:0,on:[new T3.Color('#3d7bff'),new T3.Color('#39f56a'),new T3.Color('#ff3b2e')],off:[new T3.Color('#1c2236'),new T3.Color('#1d3324'),new T3.Color('#3a1f1d')]}})();
+  const Y1='#f0b81c',SLU=[[-1.02,-3.3],[1.02,-3.3],[-1.02,3.3],[1.02,3.3]];
+  /* the spreader, after the owner's photos of the yard's yellow twin-lift spreader (Bromma STS45 type, about 12.7 t): telescopic side
+     beams out to the end beams (40 ft setting), the main frame in the middle with the headblock's two sheave housings at its ends
+     (2.75 m either side, two sheaves each, the ropes leaving their tops), the cable reel, hydraulic pack and electrical box, and the
+     indicator lamps on a railed bracket, repeated by small corner units on the side beams (sprLamps). y 0 is the twistlock plane */
+  {const YD='#c79c2a',DK='#17191b',ax=g=>{g.rotateZ(Math.PI/2);return g};
+    [-1,1].forEach(sx=>[-1,1].forEach(sz=>add(spr,0.3,0.46,2.95,sx*1.02,0.23,sz*4.33,Y1)));      /* telescopic beams, outer sections */
+    [-1,1].forEach(sx=>add(spr,0.42,0.62,5.9,sx*0.93,0.31,0,YD));                              /* main frame side members */
+    [-2.75,0,2.75].forEach(z=>add(spr,2.3,0.5,0.4,0,0.33,z,YD));                               /* cross members */
+    add(spr,1.44,0.06,4.9,0,0.6,0,'#5b5247',false);                                             /* deck plate */
+    [-1,1].forEach(sz=>{add(spr,2.44,0.5,0.42,0,0.25,sz*5.95,Y1);                              /* end beams, black stripes on the ends */
+      for(let i=0;i<7;i+=2)add(spr,0.3,0.44,0.02,-0.9+i*0.3,0.25,sz*6.17,'#1c1c1c',false)});
+    [-1,1].forEach(sx=>[-1,1].forEach(sz=>add(spr,0.22,0.14,0.22,sx*1.13,-0.07,sz*5.99,'#222',false)));  /* twistlocks (ISO castings 2.26 x 11.98 m) */
+    const SHV=ax(new T3.CylinderGeometry(0.5,0.5,0.16,18)),REEL=ax(new T3.CylinderGeometry(0.42,0.42,0.3,16)),HUB=ax(new T3.CylinderGeometry(0.12,0.12,0.34,8));
+    const cyl=(gm,c,x,y,z)=>{const m=new T3.Mesh(gm,mat(c));m.position.set(x,y,z);m.castShadow=true;spr.add(m)};
+    [-1,1].forEach(sz=>{const z=sz*2.75;add(spr,2.0,0.36,1.1,0,0.82,z,YD);                     /* sheave housings */
+      [-0.5,0.5].forEach(x=>{cyl(SHV,'#3b3e42',x,1.45,z);[-0.11,0.11].forEach(d=>add(spr,0.04,0.62,1.12,x+d,1.32,z,YD,false))})});
+    cyl(REEL,'#c9cdd1',0.35,1.05,-0.5);cyl(HUB,'#6f757b',0.35,1.05,-0.5);add(spr,0.5,0.35,0.5,0.35,0.78,-0.5,'#8b8f92'); /* cable reel */
+    add(spr,0.8,0.5,1.0,0.5,0.88,1.4,'#8b8f92');add(spr,0.6,0.7,0.5,-0.5,0.98,1.3,YD);          /* hydraulic pack, electrical box */
+    add(spr,1.05,0.08,0.3,0,0.98,-1.75,DK,false);[-0.48,0.48].forEach(x=>add(spr,0.05,0.38,0.05,x,0.8,-1.75,DK,false)); /* lamp bracket */
+    add(spr,1.3,0.04,0.04,0,1.28,-2.05,YD,false);[-0.65,0.65].forEach(x=>{add(spr,0.04,0.04,0.75,x,1.28,-1.7,YD,false);add(spr,0.04,0.66,0.04,x,0.95,-2.05,YD,false)});
+    SLU.forEach(([x,z])=>add(spr,0.16,0.12,0.34,x,0.52,z,DK,false));                           /* corner lamp units */
+    [-1,1].forEach(sx=>{add(spr,0.035,0.035,4.6,sx*1.08,1.1,0,YD,false);[-2.2,-1.1,0,1.1,2.2].forEach(z=>add(spr,0.035,0.48,0.035,sx*1.08,0.86,z,YD,false))});
+    bake(spr)}
   const load=boxMesh(COLS[0]);load.position.y=-TIER;spr.add(load);
   /* the cones in the box's bottom castings (on the box while it is on the spreader) */
   const coneG=new T3.ConeGeometry(0.075,0.13,8);coneG.rotateX(Math.PI);
@@ -1367,6 +1396,18 @@ function init3d(){
   const FLASH=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=64;const c2=cv.getContext('2d'),gr=c2.createRadialGradient(32,32,0,32,32,32);
     gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.25,'rgba(235,245,255,.75)');gr.addColorStop(1,'rgba(220,235,255,0)');c2.fillStyle=gr;c2.fillRect(0,0,64,64);
     return new T3.SpriteMaterial({map:new T3.CanvasTexture(cv),blending:T3.AdditiveBlending,depthWrite:false,transparent:true})})();
+  /* the spreader's indicator lamps, as at the owner's port: green locked, red unlocked, a spare, blue landed (twistlocks seated in the
+     castings, so LOCK and UNLOCK work). Bromma's factory colours differ (white landed, green unlocked, red locked); terminals set their own */
+  const sprL=(()=>{const P=[],K=[],ix=[],add1=(w,h,d,x,y,z,k)=>{const b=new T3.BoxGeometry(w,h,d).toNonIndexed();b.translate(x,y,z);ix.push([k,P.length/3]);P.push(...b.attributes.position.array);b.dispose()};
+    [-0.36,-0.12,0.12,0.36].forEach((x,i)=>add1(0.13,0.05,0.13,x,1.04,-1.75,['G','R','S','B'][i]));
+    SLU.forEach(([x,z])=>[['G',-0.1],['R',0],['B',0.1]].forEach(([k,dz])=>add1(0.07,0.03,0.07,x,0.59,z+dz,k)));
+    const gm=new T3.BufferGeometry();gm.setAttribute('position',new T3.Float32BufferAttribute(P,3));gm.setAttribute('color',new T3.Float32BufferAttribute(new Array(P.length).fill(0.2),3));
+    const m=new T3.Mesh(gm,new T3.MeshBasicMaterial({vertexColors:true}));spr.add(m);
+    const on={G:new T3.Color('#39f56a'),R:new T3.Color('#ff3b2e'),B:new T3.Color('#3d7bff'),S:new T3.Color('#3a3d40')},off={G:new T3.Color('#1d3324'),R:new T3.Color('#3a1f1d'),B:new T3.Color('#1c2236'),S:new T3.Color('#3a3d40')};
+    const glow={};[['G',-0.36],['R',-0.12],['B',0.36]].forEach(([k,x])=>{const sp=new T3.Sprite(new T3.SpriteMaterial({map:FLASH.map,color:on[k],blending:T3.AdditiveBlending,depthWrite:false,transparent:true}));
+      sp.scale.set(0.75,0.75,1);sp.position.set(x,1.12,-1.75);sp.visible=false;spr.add(sp);glow[k]=sp});
+    let st='';return{set(L,G,R){const k=(L?1:0)+''+(G?1:0)+(R?1:0);if(k===st)return;st=k;const lit={G,R,B:L,S:false},a=gm.attributes.color;
+      ix.forEach(([q,i0])=>{const c=lit[q]?on[q]:off[q];for(let v=0;v<36;v++)a.setXYZ(i0/1+v,c.r,c.g,c.b)});a.needsUpdate=true;glow.G.visible=G;glow.R.visible=R;glow.B.visible=L}}})();
   const crew=[person('#f2d22e'),person('#f4f4f0')];crew.forEach(c=>{c.g.visible=false;sc.add(c.g)});
   function crew3d(t){
     CR.P.forEach((P,i)=>{const c=crew[i];c.g.visible=P.vis;if(!P.vis)return;
@@ -1416,6 +1457,8 @@ function init3d(){
   const ropes=Array.from({length:8},()=>{const m=new T3.Mesh(rgeo,rmat);TOP.add(m);return m});
   /* the lower half of each rope when it's slack and bows out (hidden otherwise) */
   const ropes2=Array.from({length:8},()=>{const m=new T3.Mesh(rgeo,rmat);m.visible=false;TOP.add(m);return m});
+  /* the spreader's power and control cable, from the reel on the spreader up to the trolley */
+  const cable=new T3.Mesh(new T3.CylinderGeometry(0.03,0.03,1,6),mat('#e9ecee'));TOP.add(cable);
   const TQ=new T3.Quaternion(),TZ=new T3.Vector3(0,0,1),TA=new T3.Matrix4(),TB=new T3.Matrix4();let tKey='';
   function tilt(a,d){const k=a.toFixed(5)+'|'+d;if(k===tKey)return;tKey=k;const px=d>0?0:-30.5;TQ.setFromAxisAngle(TZ,-d*a);
     TOP.matrix.makeTranslation(px,0,0).multiply(TA.makeRotationFromQuaternion(TQ)).multiply(TB.makeTranslation(-px,0,0));TOP.matrixWorldNeedsUpdate=true}
@@ -2075,7 +2118,7 @@ function init3d(){
       else{const w=ss(0,0.9,t);gy=lerpA(M.cg.y,gy,w);gp=lerp(M.cg.p,gp,w)}
       gp=cl(gp,Z.bv?-1.15:-1.5,1.2);
       const pw=M.st==='out'?1-ss(0.05,1.1,t):M.st==='in'?ss(5.9,7.2,t):0;
-      if(pw>0){gy=lerpA(gy,look.y,pw);gp=lerp(gp,Math.max(-1.57,Math.min(0.6,C.pitch-look.p)),pw)}
+      if(pw>0){gy=lerpA(gy,look.y,pw);gp=lerp(gp,Math.max(-1.57,Math.min(0.6,GAZE-look.p)),pw)}
       M.lg.y=gy;M.lg.p=gp;
       CAMP.copy(Z.E).add(CW);EU.set(gp,-HP-gy,0,'YXZ');CAMQ.setFromEuler(EU);
       headO.position.copy(CAMP);headO.quaternion.copy(CAMQ);headO.updateMatrixWorld(true);CF.set(0,0,-1).applyQuaternion(CAMQ);
@@ -2166,7 +2209,7 @@ function init3d(){
     return{M,update,cam:camSet};
   }
   const smk=smoke3d();
-  return{R,sc,cam,cabIn,ropes2,mm:new T3.Vector3(),boxMesh,mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,cones,dent,dentH,tag,crew3d,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,wreckPose,camM,
+  return{R,sc,cam,cabIn,ropes2,cable,sprL,mm:new T3.Vector3(),boxMesh,mat,bay3d,lanes3d,sc3d,scG,trol,spr,load,cones,dent,dentH,tag,crew3d,flips,ropes,tgt,smk,scn,tilt,tiltCam,rbay3d,TOP,wreckPose,camM,
     v:new T3.Vector3(),v2:new T3.Vector2(),up:new T3.Vector3(0,1,0),a:new T3.Vector3(),b:new T3.Vector3(),d:new T3.Vector3()};
 }
 function rebuild3d(){
@@ -2178,12 +2221,12 @@ function resize3d(){
   if(!G)return;const sz=G.R.getSize(G.v2);if(sz.x!==VW||sz.y!==VH||G.R.getPixelRatio()!==PF.dpr)G.R.setDrawingBufferSize(VW,VH,PF.dpr); /* only when it changed: it reallocates the screen */
   G.cam.aspect=VW/VH;G.cam.fov=VW/VH<1?80:58;G.cam.updateProjectionMatrix();
 }
-const RT=[[0.9,1.5],[0.9,2.1],[-0.9,1.5],[-0.9,2.1],[0.9,-1.5],[0.9,-2.1],[-0.9,-1.5],[-0.9,-2.1]];
-const RB=[[0.45,0.8],[0.45,1.1],[-0.45,0.8],[-0.45,1.1],[0.45,-0.8],[0.45,-1.1],[-0.45,-0.8],[-0.45,-1.1]];
+const RT=[[0.55,2.25],[0.55,3.25],[-0.55,2.25],[-0.55,3.25],[0.55,-2.25],[0.55,-3.25],[-0.55,-2.25],[-0.55,-3.25]];
+const RB=[[0.5,2.3],[0.5,3.2],[-0.5,2.3],[-0.5,3.2],[0.5,-2.3],[0.5,-3.2],[-0.5,-2.3],[-0.5,-3.2]];
 /* the cab's live bits: lamp bar, master controllers, and the CMS screen redrawn twice a second */
 function cabLive(p,dt,kf){
-  const ci=G.cabIn,st=(S.landed?'1':'0')+(S.laden?'1':'0');
-  if(st!==ci.st){ci.st=st;const a=ci.lamps.geometry.attributes.color;[S.landed,S.laden,!S.laden].forEach((on,i)=>{const c=on?ci.on[i]:ci.off[i];for(let k=0;k<36;k++)a.setXYZ(i*36+k,c.r,c.g,c.b)});a.needsUpdate=true}
+  const ci=G.cabIn,tw=S.tw>0,st=(S.landed?'1':'0')+(S.laden?'1':'0')+(tw?'1':'0');
+  if(st!==ci.st){ci.st=st;const a=ci.lamps.geometry.attributes.color;[S.landed,S.laden&&!tw,!S.laden&&!tw].forEach((on,i)=>{const c=on?ci.on[i]:ci.off[i];for(let k=0;k<36;k++)a.setXYZ(i*36+k,c.r,c.g,c.b)});a.needsUpdate=true}
   ci.joy[0].rotation.z+=(0.35*JOY.h-ci.joy[0].rotation.z)*kf;ci.joy[1].rotation.z+=(-0.35*JOY.t-ci.joy[1].rotation.z)*kf;
   ci.t-=dt;if(ci.t>0)return;ci.t=0.5;
   const x=ci.cv.getContext('2d'),bc=S.boxCol||'#000000';
@@ -2192,7 +2235,7 @@ function cabLive(p,dt,kf){
   x.fillStyle='#cfe3f2';x.font='bold 15px sans-serif';x.fillText('CMS',8,17);if(S.slk>0.05){x.fillStyle='#ff6b5e';x.fillText('SLACK '+S.slk.toFixed(1)+' m',136,17)}else x.fillText('WIND '+S.wind.toFixed(0)+' m/s',150,17);
   x.font='bold 21px sans-serif';
   [['LOAD',load.toFixed(1)+' t'],['HOIST',p.y.toFixed(1)+' m'],['TROLLEY',(S.X>=0?'+':'')+S.X.toFixed(1)+' m']].forEach(([k,v],i)=>{x.fillStyle='#7fa3bf';x.fillText(k,8,50+i*26);x.fillStyle='#ffffff';x.fillText(v,120,50+i*26)});
-  x.fillStyle=S.laden?'#39f56a':S.landed?'#ffcc33':'#ff6b5e';x.fillRect(244,30,8,90);
+  x.fillStyle=S.laden?'#39f56a':S.landed?'#3d7bff':'#ff6b5e';x.fillRect(244,30,8,90);
   ci.cms.needsUpdate=true;
 }
 function render3d(p,dt){
@@ -2211,19 +2254,24 @@ function render3d(p,dt){
   G.ropes.forEach((m,i)=>{if(wb){const q=WR.wp(wb,S.X+RT[i][0],PV+2);G.a.set(q.x,q.y,RT[i][1])}else G.a.set(S.X+RT[i][0],PV+2,RT[i][1]);const ox=RB[i][0];G.b.set(p.x+ox*rc-2*rs,p.y+ox*rs+2*rc,RB[i][1]);
     if(sag){const D=G.a.distanceTo(G.b);G.mm.addVectors(G.a,G.b).multiplyScalar(0.5);G.mm.x+=Math.sign(RT[i][0])*Math.min(2.5,Math.sqrt(sag*(2*D+sag))/2);rope(m,G.a,G.mm);rope(G.ropes2[i],G.mm,G.b);G.ropes2[i].visible=true}
     else{rope(m,G.a,G.b);G.ropes2[i].visible=false}});
+  G.cable.visible=!wb;if(!wb){G.a.set(S.X+0.35,PV+2,-0.5);G.b.set(p.x+0.35*rc-1.47*rs,p.y+0.35*rs+1.47*rc,-0.5);rope(G.cable,G.a,G.b)}
+  {const tw=S.tw>0;G.sprL.set(S.landed,S.laden&&!tw,!S.laden&&!tw)}
   /* boxes knocked off the stacks */
   for(const d of S.debris){if(!d.o){d.o=new THREE.Group();const m=G.boxMesh(d.col);m.position.y=-1.265;d.o.add(m);G.sc.add(d.o)}d.o.position.set(d.x,d.y,0);d.o.rotation.z=d.a}
   const T=S.target;G.tgt.visible=!!T;if(T)G.tgt.position.set(T.x,T.top+0.03,0);
   S.scs.forEach(c=>{if(!c.o){c.o=G.sc3d();G.scG.add(c.o.g)}c.o.g.position.set(c.lane.x,0,c.z);c.o.hs.position.y=c.hy+TIER;
     c.o.cb.visible=!!c.col;if(c.col)c.o.cb.material=G.mat(c.col,true)});
   const D=S.dmg,tA=D.top?0:0.012*Math.min(1,D.leg),tD=D.dir;G.tilt(tA,tD);
+  /* where the operator looks: his eyes follow the spreader up and down (not its swing), keeping it a little below the middle of
+     the view, from 40 degrees down at full lift to 72 degrees down at the stand */
+  {const th=Math.atan2(TY-C.ce-(p.y+1),C.cd),want=-Math.min(1.26,Math.max(0.7,th-0.1));GAZE+=(want-GAZE)*(1-Math.exp(-Math.min(dt,0.5)/0.9))}
   const sm=brk&&G.smk.cam(G.cam);
   if(cine&&!sm){cine.t+=dt;let ty=0,tp=0;const f=!cine.back&&G.scn.rcFocus();
-    if(f){const dx=f.x-(S.X-C.cd),dy=f.y-(TY-C.ce),dz=f.z;ty=-Math.PI/2-Math.atan2(-dx,-dz);ty=Math.atan2(Math.sin(ty),Math.cos(ty));tp=C.pitch-Math.atan2(dy,Math.hypot(dx,dz))}
+    if(f){const dx=f.x-(S.X-C.cd),dy=f.y-(TY-C.ce),dz=f.z;ty=-Math.PI/2-Math.atan2(-dx,-dz);ty=Math.atan2(Math.sin(ty),Math.cos(ty));tp=GAZE-Math.atan2(dy,Math.hypot(dx,dz))}
     if(!cine.back&&(G.scn.rcDone()||!G.scn.rc))cine.back=cine.t;
     const k=1-Math.exp(-(cine.back?1.5:Math.min(2.6,0.8+cine.t*2))*dt);look.y+=(Math.max(-2.6,Math.min(2.6,ty))-look.y)*k;look.p+=(Math.max(-1.5,Math.min(0.9,tp))-look.p)*k;
     if(cine.back&&cine.t-cine.back>2.5)cine=null}
-  if(!sm){G.cam.position.set(S.X-C.cd,TY-C.ce,0);G.cam.rotation.set(Math.max(-1.57,Math.min(0.6,C.pitch-look.p)),-Math.PI/2-look.y,0);
+  if(!sm){G.cam.position.set(S.X-C.cd,TY-C.ce,0);G.cam.rotation.set(Math.max(-1.57,Math.min(0.6,GAZE-look.p)),-Math.PI/2-look.y,0);
     if(D.shake>0.01){const k=D.shake;G.cam.position.x+=(Math.random()-.5)*0.25*k;G.cam.position.y+=(Math.random()-.5)*0.25*k;G.cam.rotation.z+=(Math.random()-.5)*0.03*k}
     if(cm)G.camM(G.cam,cm);else if(tA>1e-5)G.tiltCam(G.cam)}
   G.scn.update(dt,G.cam);G.scn.draw(G.cam);
