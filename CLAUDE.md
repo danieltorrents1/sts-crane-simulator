@@ -5,7 +5,7 @@ Live: https://danieltorrents1.github.io/sts-crane-simulator/ (GitHub Pages, root
 This brief loads every session and should be enough to start work without reading the 200 KB source. History: `CHANGELOG.md`.
 
 ## State (rewrite on every change)
-- Live: **sts-v42**: tier off goes road to river (row 1 by the quay first, out to row 19, then the next tier down). v41: lashers come out the moment the box lands on the stand. v38: 62 GL draws a frame (was 213).
+- Live: **sts-v43**: look-around only starts from the middle (a touch within `LOOKPAD` 64 px of a stick never turns the view); copyright: `LICENSE` (all rights reserved), `TERMS.md`, `THIRD_PARTY_NOTICES.md`, menu footer, notices in the page. v42: tier off road to river.
 - Next: nothing queued. Not done from the fps review (measured, smaller): hoist ropes as one instanced mesh, 4-tap shadow filter, shadow map redrawn only when a caster moves, a 60 fps cap for 120 Hz screens (owner to decide: smoother vs cooler).
 
 ## Owner's rules
@@ -19,6 +19,7 @@ This brief loads every session and should be enough to start work without readin
 - It's a simulator, never a trainer: no "trainer", "training", "practise" or "drill" in names or player-facing text (renamed in v33).
 - No siren or horn button to call the lashers (owner: "so annoying", removed 2026-12-04). They come out of the hut as soon as the box lands on the stand, every time: no random distraction delays (tea, phone: tried in v40, owner said remove, 2026-12-04).
 - Tier off discharges from the ROAD to the RIVER: road-side row first, out to the river side, then the next tier (owner corrected v35's river-first, 2026-12-04).
+- Copyright: all rights reserved, not open source (`LICENSE`, `TERMS.md`; holder `danieltorrents1`). Keep the menu's `.legal` footer and the copyright comments (index.html head, top of the game script). A new bundled library gets a line in `THIRD_PARTY_NOTICES.md`. Never add an open-source licence.
 - Nothing may block the view down from the cab, landscape or portrait (the spreader must stay in sight). Check both `*_play` screenshots.
 
 ## Design notes (from the build so far)
@@ -38,7 +39,7 @@ This brief loads every session and should be enough to start work without readin
 ## Files
 - `dev/sts-simulator.html`: CSS ~1-135, HTML ~137-224, game ~229-919, 3D ~920-1935 (cab interior `cabIn` ~1047, `scenery3d` ~1227), HUD/sound/race/loop ~1936-2314 (v33). Outline with current line numbers: `grep -n '^\s*/\* ' dev/sts-simulator.html | cut -c1-90`.
 - The build drops the source's first 2 lines and keeps `index.html`'s `<head>` (everything before the fonts `preconnect` link) and its closing service-worker `<script>`. Edit those two parts in `index.html` itself; never edit the rest of it.
-- `sw.js` (`const V='sts-vN'`), `manifest.webmanifest`, icons, `README.txt`: published as they are.
+- `sw.js` (`const V='sts-vN'`), `manifest.webmanifest`, icons, `README.txt`: published as they are. `README.md` (GitHub front page), `LICENSE`, `TERMS.md`, `THIRD_PARTY_NOTICES.md`: repo only.
 - `dev/make_harness.py` writes `dev/t2.html` (source + test hooks, inserted at `let OBS=[],paused=false;`, which must stay exactly once). `dev/tests/t*.js`: Playwright scripts.
 - Never read or grep `index.html`, `dev/three.min.js`, `dev/libs/*` or `dev/t2.html`: built or vendored, with lines hundreds of KB long. `.ignore` keeps ripgrep out of them.
 - Windows: after a build git may list `index.html` as modified with no real change (line endings). `git diff --stat` shows what really changed.
@@ -82,7 +83,7 @@ This brief loads every session and should be enough to start work without readin
 ## Screen and controls
 - `hud(p)` at ~12 Hz: chips `g_tv g_hv g_A g_T g_ct`, target box `#tind` (`.d` lines, `i` separator hidden in portrait), `#lockBtn` LOCK/HOLD/UNLOCK, `#flW #flL`, `#race`. `note(text,kind,ms)` writes `#msg`, `toast(html)` the move summary; each hides the other. Off-screen target arrow: `placeMarker()`.
 - Layout: landscape top bar menu, chips, smoke | target box (max-width so it wraps before reaching the smoke button); `@media (orientation:landscape) and (max-width:819px)` is the tighter version for every phone but the Pro Max; race chip under the target box left of the trolley stick (portrait: under the menu); `#app.racing` drops `#msg` below it; messages stay between the sticks; toast above the flippers.
-- `slider()` sticks measure from where the thumb lands. They follow touch identifiers and drop lost fingers; `releaseSticks()` runs on menu, blur and background (iOS loses finger-ups). Keys: arrows/WASD (Shift = slow), Space lock, Q/E flippers L/W, C smoke break, R restart, M/Esc menu. Gamepad: left stick hoist (pull = up), right stick trolley, A lock, LB/RB flippers, Start menu. Drag the view to look around (`look`); double-tap resets.
+- `slider()` sticks measure from where the thumb lands. They follow touch identifiers and drop lost fingers; `releaseSticks()` runs on menu, blur and background (iOS loses finger-ups). Keys: arrows/WASD (Shift = slow), Space lock, Q/E flippers L/W, C smoke break, R restart, M/Esc menu. Gamepad: left stick hoist (pull = up), right stick trolley, A lock, LB/RB flippers, Start menu. Drag the view to look around (`look`), only from the middle: `lookOK()` ignores a touch within `LOOKPAD` of either stick (not on the smoke break); double-tap resets.
 - `#sheet` menu (`openSheet()` pauses): modes, `renderSheet()` stats, last landings, coaching, `drawChart()` trace, tips. `#over` is the crash/race card, `#mp` race pairing.
 - Smoke break `toggleSmoke()`: controls dead, cycle clock paused; `G.smk` (`smoke3d()`, `M.st` off, out, smoke, in) walks you out onto the walkway; hold `#puffBtn` to draw.
 - Portrait layout is in `@media (orientation:portrait)`. A new control needs: catch-mode visibility (`newScene()` hides lock and flippers), the smoke-mode hide list (`#app.smoke :is(...)`), and t20's overlap list.
@@ -105,6 +106,7 @@ This brief loads every session and should be enough to start work without readin
 - t48 sill hits and topple: stack drop heavy 1; sill 1 leg ≈ 0.83, no topple; sill full (9 s window) topples; the angle grows and `over:true` by t14.
 - t56 stand cycles (dis, tier, liftEarly, load): st0 `in`, `coming` on landing ("coming out of the hut"), lw ≈ 2.5 (load ≈ 5.7, the cone bin trip); lifting during work gives STOP and unsafe 1; load ends with cones 1111; `waits` all 2.3-2.6.
 - t58 sticks: every case ends `h 0.00, on false`; cdp released 0.
+- t62 look zone (Pro Max and 13 Mini landscape, Pro Max portrait): besideH, aboveH, rightOfT `no look`; middle and nearMiddle `look`; stick drives (non-zero); portrait points beside the sticks are `off view`.
 - t60 damage report: dmg 0/1/2 gives reports 0/1/1 and clear at ≈ 12 / 23 / 26 s; knock [0,1,2].
 
 ## Keeping these docs (same commit as the change)

@@ -4,6 +4,7 @@ Newest first, one line per change: `vN` (the `sts-vN` in `sw.js`) or `docs` · w
 To find a version's commit: the hash in brackets, or `git log --oneline --grep=sts-vN`.
 
 ## 2026-12-04
+- v43 · Looking around only starts from the middle of the view: a thumb that misses a stick no longer swings the camera while you drive (`lookOK` `LOOKPAD`, t62). Copyright and terms: `LICENSE` (all rights reserved), `TERMS.md`, `THIRD_PARTY_NOTICES.md`, README notice, copyright line in the menu, notices in the page
 - v42 · Tier off now goes from the road to the river: the road-side row first, out to the river side, then the next tier down (`chooseJob`, menu label, tips, coach text)
 - v41 · Lashers come out the moment the box lands on the stand, every time: v40's random tea/phone delays removed (`lashMood` `lashRand` `lashLate` `lwy` gone; move summary no longer shows the lasher wait)
 - v40 · The lashers stay in the hut until the box lands on the stand, then come out, each at his own pace: usually 1-2.5 s, sometimes finishing his tea (3-6 s), now and then on his phone (8-15 s); a message names who is still in the hut; the move summary shows the wait and why; no telling-off for it. Races draw the same delays on both phones (`lashMood` `lashRand` `lashLate` `CR.late` `lwy`)
