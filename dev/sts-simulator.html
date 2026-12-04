@@ -219,7 +219,8 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
         <li>Boxes come off the ship with their cones (twistlocks) still in. Land them on the twistlock stand by the landside legs, keep them locked on and hold dead still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. Loading, they fit the cones there.</li>
         <li>Damage a box on the way to the stand (a hard knock on anything, or a hard set-down) and the foreman has to inspect it, photograph it and fill out a damage report before the all clear: 10 to 15 s of you sitting still.</li>
         <li>The lashers wait in their huts and walk out the moment your box lands on the stand. Hold it still while they come out and do the cones.</li>
-        <li>Set a box down and keep lowering and the ropes go slack (the CMS screen shows SLACK). Hoist slowly to wind the slack in before it lifts, or it snatches.</li>
+        <li>Once landed the hoist only creeps down: keep lowering and the ropes go slowly slack (the CMS screen shows SLACK), up to 0.5 m. Hoist slowly to wind the slack in before it lifts, or it snatches. Never trolley while landed: the ropes come taut at an angle and drag the spreader off sideways.</li>
+        <li>Knock a stack side and the spreader bounces back a little and rocks on its ropes; a box corner clipping a lower stack rocks it far more than a full face against a taller one.</li>
         <li>Land half on a box and the spreader rolls toward the open side as you lower, then slides off the edge. Line up before you come down.</li>
         <li>Wind across the quay leans the load landward, a box more than the bare spreader; the CMS shows the wind. Allow for it when you line up.</li>
         <li>Swing timing depends only on rope length: long rope, slow swing. "Period" shows one full swing.</li>
@@ -250,10 +251,12 @@ const $=id=>document.getElementById(id);
    TY: trolley (ropes leave its sheaves at TY-0.5). The headblock sheaves sit 2 m above the spreader twistlocks and the ropes
    hang parallel, so the spreader moves like a pendulum of length L hung from PV = TY-0.5-2: 6.5 m of rope at full lift. */
 const g=9.81,TY=51,PV=TY-2.5,TIER=2.59,HW=1.22,DECK=15,CHAS=1.5,SILL=11,SILLB=11,TIE=15;
-/* the ship and the water (research, 2026-12): a 19-row ship has a 48.2 m beam (hull sides HX0..HX1 about the row centre 30.02); loaded
+/* the ship and the water (research, 2026-12; owner 2026-12-04: ships at his port are usually about 15 boxes wide): 15 rows at the
+   2.48 m pitch give a 38.3 m beam (hull sides HX0..HX1 about the row centre SHX 25.06; Panamax carries 13 rows on 32.3 m, a 43 m
+   post-Panamax 17), about 290 m long; loaded
    to 13 m it shows ~16.4 m of freeboard: main deck MDK, coamings and pontoon hatch covers on top, the stacking plane DECK 15 m above
    the quay. SEA: the water 4 m below the quay (Brisbane quays are 4-6 m above low water; mid tide) */
-const SEA=-4,HX0=5.92,HX1=54.12,MDK=DECK-2.6,SHX=30.02;
+const SEA=-4,HX0=5.92,HX1=44.2,MDK=DECK-2.6,SHX=25.06;
 /* SILL: top of the waterside sill beam; SILLB: the back (landside) sill beam; TIE: clear height under the portal ties along each
    side of the crane, so machinery can drive through under them. Owner (2026-12-04): the side beams have 15 m clearance and the
    sill beams sit about 4 m below that; his photo down from the cab puts both sill tops at 10-11 m */
@@ -265,7 +268,7 @@ let GAZE=C.pitch; /* the cab camera's pitch, following the spreader (render3d) *
    on the stand: the box (12.19 m long) and the rope lines, which meet below the camera, put the spreader 6.5 m waterside of the
    point under the eye. With it that far back, the view follows the spreader's height (GAZE) to keep it in sight from full lift to the stand */
 /* rows on deck: 8 ft boxes (2.44 m) with a 4 cm gap, so butting against the next stack leaves you inside the twistlock tolerance */
-const ROWS=Array.from({length:19},(_,i)=>7.7+i*2.48);
+const ROWS=Array.from({length:15},(_,i)=>7.7+i*2.48);
 /* straddle-carrier lanes out the back (backreach), landside of the landside sill beam; lane 1 is nearest the legs */
 const LANES=[-36.5,-40.3,-44.1],LW=3.8;
 /* twistlock stand: a low steel frame under the portal, just waterside of the landside sill beam and between the landside legs.
@@ -310,7 +313,7 @@ function toast(html){$('msg').hidden=true;const el=$('toast');el.innerHTML=html;
 /* game state */
 function rebuild(){buildObs();rebuild3d()}
 function buildObs(){
-  const o=[{x0:-999,x1:999,top:SEA-14,n:'the seabed'},{x0:-999,x1:3,top:0,n:'the quay'},{x0:HX0,x1:HX1,top:MDK,n:"the ship's side"},{x0:6.08,x1:53.94,top:DECK-0.8,n:'the hatch coaming'},{x0:6.3,x1:53.7,top:DECK,n:'the hatch cover'},{x0:HX0,x1:HX0+0.2,top:MDK+1,n:"the ship's rail"},{x0:HX1-0.2,x1:HX1,top:MDK+1,n:"the ship's rail"},
+  const o=[{x0:-999,x1:999,top:SEA-14,n:'the seabed'},{x0:-999,x1:3,top:0,n:'the quay'},{x0:HX0,x1:HX1,top:MDK,n:"the ship's side"},{x0:HX0+0.16,x1:HX1-0.18,top:DECK-0.8,n:'the hatch coaming'},{x0:HX0+0.38,x1:HX1-0.42,top:DECK,n:'the hatch cover'},{x0:HX0,x1:HX0+0.2,top:MDK+1,n:"the ship's rail"},{x0:HX1-0.2,x1:HX1,top:MDK+1,n:"the ship's rail"},
     {x0:-0.9,x1:0.9,top:SILL,n:'the sill beam'},{x0:-31.4,x1:-29.6,top:SILLB,n:'the sill beam'},
     {x0:-31.7,x1:-29.3,top:CRIB,n:'the crib'},{x0:SX-1.3,x1:SX+1.3,top:STH,n:'the twistlock stand'}];
   S.rows.forEach((r,i)=>{if(!r.n)return;const n='the row '+(i+1)+' stack',dx=rowDx(r);
@@ -477,7 +480,7 @@ function crewStep(dt,p){
 function newCyc(start){S.cyc={start,bumps:0,contacts:0,pick:null,place:null,samp:[],ns:0}}
 function newScene(){
   S.dmg=newDmg();$('over').hidden=true;
-  S.moves=[];S.drills=[];S.last=null;S.landed=false;S.tw=0;S.hv=0;S.V=0;S.A=0;S.slk=S.slkM=0;S.slkN=false;S.ps=0;S.perch=null;
+  S.moves=[];S.drills=[];S.last=null;S.landed=false;S.tw=0;S.lr=null;S.pw=0;S.ps=0;S.hv=0;S.V=0;S.A=0;S.slk=S.slkM=0;S.slkN=false;S.ps=0;S.perch=null;
   S.debris.forEach(d=>{if(d.o&&G)G.sc.remove(d.o)});S.debris=[];dbFl=null;look.y=0;look.p=0;
   S.lastRow=null;S.fl.W=S.fl.L=false;S.fa={W:0,L:0};S.fdef={W:0,L:0};syncFlipUI();
   fillRows();clearSCs();S.lanes=LANES.map(x=>({x,box:null,sc:null}));S.pend=null;S.nextLane=null;S.lane=null;S.cones=[0,0,0,0];S.lp=null;S.unsafe=0;S.boxDmg=S.pickDmg=0;S.tagged=S.insp=false;S.reports=0;crewReset();
@@ -510,9 +513,15 @@ function softCap(vDn){
   const c=Math.sqrt(C.slow*C.slow+2*C.sa*Math.max(0,h-C.sz)),k=0.3;
   return Math.max(C.slow,(vDn+c-Math.sqrt((vDn-c)*(vDn-c)+k*k))/2);
 }
-/* SLK: the slack-rope switch trips at 3 m of slack. PSLIP: a spreader perched on an edge slides off past 0.3 rad (17 deg: steel on steel, ~0.3).
+/* SLK: the slack-rope switch trips at 0.5 m of slack. SLC: once the landed pins are pressed the hoist only creeps down (7 m/min),
+   so slack builds slowly. PSLIP: a spreader perched on an edge slides off past 0.3 rad (17 deg: steel on steel, ~0.3).
    RA: the rope groups hang 0.9 m either side of the spreader's centre. WIND: 1 in the game; the precision tests set it to 0 */
-const SLK=3,PSLIP=0.3,RA=0.9;let WIND=1;
+const SLK=0.5,SLC=0.12,PSLIP=0.3,RA=0.9;let WIND=1;
+/* list: the spreader (and box) rocking in the crane's plane on its ropes after a knock. LSW natural frequency (rad/s): the body
+   hangs from the headblock sheaves 2 m above the twistlocks, centre of mass 1.4 m below them empty (11 t) or 2.6 m with a 21 t box
+   on (32 t), so it rocks at about 2.7 s empty and 3.6 s laden; LI: moment of inertia about the centre of mass per tonne (m2);
+   LG: centre of mass height above the twistlocks. Sheave and rope friction damp it (LZ) */
+const LSW=[2.31,1.73],LI=[0.616,1.72],LG=[0.6,-0.644],LZ=0.18;
 /* m/s across the quay, as the CMS shows: it changes over minutes (periods ~2-6 min), well away from any swing period (5-15 s), so it
    leans the load rather than pumping it; the quick gusts you hear in the cab are too short to move a 32 t box */
 const windAt=t=>3+4*(0.5+0.5*Math.sin(t*0.045)*Math.cos(t*0.017+1));
@@ -534,19 +543,28 @@ function step(h,cT,cH){
   /* rope slack: an empty spreader landed on a box can't be lowered further (all four landed pins: the ZPMC interlock), but a box
      set down can: keep lowering and the ropes pay out slack until the slack-rope switch trips at SLK. Hoisting winds it in first */
   let goal=cH*(cH>0?vUp:vDn);
-  if(S.landed&&goal<0&&!S.laden)goal=0;
+  if(S.landed&&goal<0)goal=S.laden?Math.max(goal,-SLC):0;
   if(goal<0&&!S.landed&&!S.perch&&S.X<-22)goal=Math.max(goal,-softCap(vDn));
   S.hv+=Math.max(-aH*h,Math.min(aH*h,goal-S.hv));
   if(S.slk>=SLK&&S.hv<0){S.hv=0;if(!S.slkN){S.slkN=true;note('Slack rope: the hoist has stopped lowering. Hoist to take up the slack before you lift.','bad',5000)}}
   if(S.landed){
-    S.slk=Math.max(0,S.slk-S.hv*h);S.slkM=Math.max(S.slkM,S.slk);
+    /* the rope length is fixed while landed: lowering pays out slack, hoisting takes it in, and the trolley moving away takes it up
+       too (the ropes lean). Past 8 cm of stretch the ropes come taut at an angle and drag the spreader off sideways */
+    const D=Math.hypot(S.xl-S.X,PV-S.yl);if(S.lr==null)S.lr=D;
+    S.slk-=S.hv*h+(D-S.lr);S.lr=D;S.slkM=Math.max(S.slkM,S.slk);S.ps*=Math.exp(-h/0.12);S.pw=0;
+    if(S.slk<-0.08&&S.hv<=0.02){
+      S.L=D;S.th=Math.asin(Math.max(-0.95,Math.min(0.95,(S.xl-S.X)/D)));S.om=0;S.landed=false;S.slk=S.slkM=0;S.slkN=false;S.lr=null;
+      SND.ev('bump',0.9);shake(0.25);if(S.cyc)S.cyc.contacts++;S.lastContact=S.t;
+      note('Side pull: you trolleyed with the spreader landed, so the ropes came taut and dragged it off sideways. Hoist clear before you trolley.','bad',5500);
+    }else{
     if(S.slk>0||S.hv<=0.02){if(S.slk<=0)S.hv=Math.max(0,S.hv);return}
     /* the slack is out and the ropes come taut: at speed with a box on, that's a snatch */
     if(S.laden&&S.slkM>0.3&&S.hv>0.6){SND.ev('bump',1);shake(0.35);note('Snatch: the slack came out at '+Math.round(S.hv*60)+' m/min with a box on. Wind the slack in slowly, then lift.','bad',5000)}
-    S.L=Math.hypot(S.xl-S.X,PV-S.yl);S.th=Math.asin((S.xl-S.X)/S.L);S.om=0;S.landed=false;S.slk=S.slkM=0;S.slkN=false;
-  }
+    S.L=Math.hypot(S.xl-S.X,PV-S.yl);S.th=Math.asin((S.xl-S.X)/S.L);S.om=0;S.landed=false;S.slk=S.slkM=0;S.slkN=false;S.lr=null;
+  }}
   if(S.perch){perchStep(h);return}
-  if(S.ps)S.ps*=Math.exp(-h/0.3); /* off the edge, the spreader swings back level under its ropes */
+  /* list: rocks back level under its ropes (off an edge, or after a knock) */
+  {const k=S.laden?1:0,w=LSW[k];S.pw+=(-w*w*S.ps-2*LZ*w*S.pw)*h;S.ps+=S.pw*h;if(Math.abs(S.ps)>0.3){S.ps=Math.sign(S.ps)*0.3;S.pw*=-0.3}}
   /* wind across the quay, onshore: drag 1/2 rho Cd A v^2 (Cd 1) on a box's long side (31.7 m2) or the bare spreader (3 m2) */
   S.wind=windAt(S.t);const aw=-WIND*0.6125*S.wind*S.wind*(S.laden?31.7:3)/(S.laden?32000:11000);S.weq=Math.atan(aw/g);
   const p0=sp(),Ld=-S.hv;
@@ -573,11 +591,17 @@ function parts(p){
 }
 const isTargetStack=o=>{const T=S.target;return T&&Math.abs(o.top-T.top)<0.06&&o.x0<=T.x-HW+0.05&&o.x1>=T.x+HW-0.05};
 function collide(p0,Ld,h){for(let i=0;i<4;i++){const r=contact(p0,Ld,h);if(!r||r==='land')return}}
-function hold(dx,o,Ld){ /* push the load sideways by dx so it sits against o, and take out its speed into o */
+/* push the load sideways by dx so it sits against o, and take out its speed into o. Steel boxes hitting steel bounce back a little
+   (restitution 0.25) unless it was a gentle butt; and the knock, below or above the centre of mass, rocks the body on its ropes:
+   the impulse acts where the part and the stack side overlap, so a box corner clipping a lower stack rocks it far more than a full
+   face against a taller one. 0.6: the steel gives a little, so not all of it is a sharp knock */
+function hold(dx,o,Ld,r){
   const p=sp();setLoadX(p.x+dx);
   const n=Math.sign(dx),v=loadVX(Ld),vn=v*n;
   if(vn<0){
-    const imp=-vn;setLoadVX(v-(1+(imp>0.3?0.15:0))*vn*n,Ld);
+    const imp=-vn,e=imp>0.12?0.25:0;setLoadVX(v-(1+e)*vn*n,Ld);
+    if(r&&imp>0.03){const k=S.laden?1:0,yb=p.y+r.dy,yt=r.k==='b'?p.y+0.62:p.y+0.6,yc=(yb+Math.min(yt,o.top))/2,dy=yc-(p.y+LG[k]);
+      S.pw+=0.6*dy*n*(1+e)*imp/LI[k]}
     /* damage first, then whether the loose boxes moved (its message is the one you see) */
     if(S.t-S.sideT>0.3&&(impact(o,imp,-n)|(o.ri!=null&&knock(o.ri,imp,-n,p)))){if(S.cyc)S.cyc.contacts++;S.lastContact=S.t}
     else if(S.t-S.sideT>0.3){
@@ -794,7 +818,7 @@ function wreck(d,lean,floor,wet,spr){
 
 /* the ground under a crane, across the quay: the quay, the sea off the quay edge and past the ship, the ship's deck and the
    stacks on it (rows: the bay's stacks). Edges are steep ramps, not cliffs, so steel sliding into a stack is pushed up it. */
-function wkFloor(rows){const N=360,tb=new Float32Array(N+1),h=x=>x<3?0:(x<HX0||x>HX1)?SEA-14:(x<6.3||x>53.7)?MDK:DECK+(rows||[]).reduce((m,r)=>Math.abs(r.x-x)<1.25?Math.max(m,r.n):m,0)*TIER;
+function wkFloor(rows){const N=360,tb=new Float32Array(N+1),h=x=>x<3?0:(x<HX0||x>HX1)?SEA-14:(x<HX0+0.38||x>HX1-0.42)?MDK:DECK+(rows||[]).reduce((m,r)=>Math.abs(r.x-x)<1.25?Math.max(m,r.n):m,0)*TIER;
   /* ramps don't reach across a hull side: the ship's sides are walls, the quay and the water keep their own floors */
   for(let i=0;i<=N;i++){const x=-10+i*0.25;let m=-99;for(let j=-24;j<=24;j++){const xs=x+j*0.25;if((x<HX0)!==(xs<HX0)||(x>HX1)!==(xs>HX1))continue;const v=h(xs)-Math.abs(j*0.25)*2.5;if(v>m)m=v}tb[i]=m}
   return x=>x<-10||x>80?(x>HX1?SEA-14:0):tb[Math.round((x+10)*4)]}
@@ -861,7 +885,7 @@ function perchStep(h){
   S.th=Math.asin(Math.max(-0.95,Math.min(0.95,(P.cx-S.X)/S.L)));S.om=0;
 }
 /* back to hanging: hoisted level (kick 0), or slid or dragged off the edge (kick 1) */
-function perchOff(kick){const P=S.perch;S.perch=null;S.slk=0;S.slkN=false;
+function perchOff(kick){const P=S.perch;S.perch=null;S.slk=0;S.slkN=false;S.pw=0;
   S.L=Math.max(PV-C.lift,Math.hypot(P.cx-S.X,PV-P.cy));S.th=Math.asin(Math.max(-0.95,Math.min(0.95,(P.cx-S.X)/S.L)));S.om=0;
   if(kick){S.om=P.s*0.7/(S.L*Math.cos(S.th));SND.ev('bump',0.9);if(S.cyc)S.cyc.bumps++;S.lastBump=S.t;
     note('Slid off the edge of '+(P.o.n||'the stack')+'. Half on a box, the spreader rolls to the open side: line up before you lower.','bad',5000)}}
@@ -876,7 +900,7 @@ function contact(p0,Ld,h){
         const W=r.k==='W',inner=W?o.x0<r.x0:o.x1>r.x1,lead=W?o.x1-r.x0:r.x1-o.x0;
         if(inner&&lead<=FG+0.002){const push=lead-FG*Math.max(0,1-(o.top-y0)/FH);if(push<=0.002)continue;
           if(push>0.01&&S.t-S.gsT>0.22){S.gsT=S.t;SND.ev('rattle',0.9)} /* the guide plate scraping down the box edge */
-          hold(W?push:-push,o,Ld);return 'side'}
+          hold(W?push:-push,o,Ld,r);return 'side'}
         /* outside the guide and onto the box top: the flipper can't hold the spreader up (its relief valve lets it fold back) */
         if(py0>=o.top-0.03||S.fdef[r.k]>0.05){S.fdef[r.k]=Math.min(1,Math.max(S.fdef[r.k],(o.top-y0)/FD+0.2));
           if(S.t-S.fgT>2.5){S.fgT=S.t;SND.ev('bump',0.4);note('The '+(W?'WS':'LS')+' flippers came down on top of '+(isTargetStack(o)?'the target box':o.n||'a box')+' and folded back: you are more than 15 cm out. Lift a touch and line up.','bad',4500)}
@@ -907,7 +931,7 @@ function contact(p0,Ld,h){
       }
       /* beside it: hold against its side */
       const pc=(r.x0+r.x1)/2-shift,oc=(o.x0+o.x1)/2;
-      hold(pc<oc?o.x0-r.x1:o.x1-r.x0,o,Ld);return 'side';
+      hold(pc<oc?o.x0-r.x1:o.x1-r.x0,o,Ld,r);return 'side';
     }
   }
   return null;
@@ -924,7 +948,7 @@ const GL=['Dead','Some swing','Swinging'];
 const grade=v=>v<0.12?0:v<0.3?1:2;
 function touchdown(p,yHook,vx,vy){
   SND.ev('land',Math.min(1.4,0.35+Math.abs(vy)*0.9));
-  S.landed=true;S.xl=S.target&&S.target.snap?S.target.x:p.x;S.yl=yHook;S.hv=0;S.om=0;
+  S.landed=true;S.xl=S.target&&S.target.snap?S.target.x:p.x;S.yl=yHook;S.hv=0;S.om=0;S.lr=null;S.slk=0;
   const rec={off:p.x-S.target.x,vx:Math.abs(vx),vy:Math.abs(vy),L:Math.hypot(p.x-S.X,PV-yHook),t:S.cyc&&S.cyc.start!=null?S.t-S.cyc.start:0};
   S.lp=S.phase;
   if(S.cyc){if(S.phase==='pick')S.cyc.pick=rec;else if(S.phase==='stand')S.cyc.stand=rec;else S.cyc.place=rec;S.cyc.samp.push({t:rec.t,ev:S.phase})}
@@ -1093,8 +1117,8 @@ const CAB_PHOTO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOgAAAEiCAMAAADEc
 let G=null,VW=1,VH=1;
 /* our ship, along z (bow toward +z): bays every 13 m (worked bay z 0, the crane next door's z 65), the deckhouse in the slot after bay 46
    (z -52) and the funnel two bays further aft (z -91): a twin-island ship like the 19-row classes calling Brisbane */
-const SHIP={stem:140,stern:-200,house:-52,funnel:-91,bays:[117,104,91,78,65,52,39,26,13,0,-13,-26,-39,-65,-78,-104,-117,-130,-143,-156,-169,-182]};
-const shipHW=z=>z>100?24.1*Math.sqrt(Math.max(0,1-((z-100)/40)**2)):z<-188?24.1*(0.88+0.12*(z+200)/12):24.1; /* half beam at the deck */
+const SHIP={stem:120,stern:-170,house:-52,funnel:-91,bays:[104,91,78,65,52,39,26,13,0,-13,-26,-39,-65,-78,-104,-117,-130,-143,-156]};
+const shipHW=z=>z>80?19.14*Math.sqrt(Math.max(0,1-((z-80)/40)**2)):z<-158?19.14*(0.88+0.12*(z+170)/12):19.14; /* half beam at the deck */
 function init3d(){
   const T3=window.THREE;if(!T3)return null;
   let R;try{R=new T3.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance',stencil:false});if(!R.getContext())return null}catch(e){return null}
@@ -1192,17 +1216,17 @@ function init3d(){
     const MS=[SG,SG,SG,RDc,'#eef0ec','#c9ccca','#59626a','#3d5566','#3d5566','#3b4146','#6b6e70','#e8bf1e','#e8bf1e'];
     L.forEach((l,k)=>{if(k===10)return;const im=inst(ST,GS[k],mat(MS[k]),l);if([6,7,8,11,12].includes(k))im.castShadow=false})}
   [0,-30.5].forEach(x=>add(ST,0.3,0.16,2816,x,0.08,0,'#3b3f44',false));
-  /* our ship's hull, in its real plan: 48.2 m beam from z -188 to +100, the bow flaring in to the stem at +140, a slightly narrower
-     flat transom at -200 (340 m overall). A red antifouling band shows above the water, dark blue topsides to the main deck */
+  /* our ship's hull, in its real plan: 38.3 m beam from z -158 to +80, the bow flaring in to the stem at +120, a slightly narrower
+     flat transom at -170 (290 m overall). A red antifouling band shows above the water, dark blue topsides to the main deck */
   {const pts=[];for(let z=SHIP.stern;z<=SHIP.stem;z+=4)pts.push(new T3.Vector2(SHX+shipHW(z),-z));pts.push(new T3.Vector2(SHX,-SHIP.stem));
     for(let z=SHIP.stem-4;z>=SHIP.stern;z-=4)pts.push(new T3.Vector2(SHX-shipHW(z),-z));const sh=new T3.Shape(pts);
     const ext=(y0,y1,side,top)=>{const m=new T3.Mesh(new T3.ExtrudeGeometry(sh,{depth:y1-y0,bevelEnabled:false,steps:1}),[mat(top),mat(side)]);m.rotation.x=-Math.PI/2;m.position.y=y0;m.receiveShadow=true;ST.add(m)};
     ext(SEA-2.5,SEA+1.6,'#7d2a22','#7d2a22');ext(SEA+1.6,MDK,'#1d2b4f','#59636b')}
   /* the worked bay's coaming and three pontoon covers (they take the spreader's shadow); bay 65, where the crane next door works
      out of the hold: its covers are off */
-  {const x0=ROWS[0]-HW-0.2,x1=ROWS[18]+HW+0.2,w=x1-x0;add(ST,w+0.4,DECK-0.8-MDK,12.6,(x0+x1)/2,(MDK+DECK-0.8)/2,0,'#4b535b');
+  {const x0=ROWS[0]-HW-0.2,x1=ROWS[ROWS.length-1]+HW+0.2,w=x1-x0;add(ST,w+0.4,DECK-0.8-MDK,12.6,(x0+x1)/2,(MDK+DECK-0.8)/2,0,'#4b535b');
     for(let k=0;k<3;k++)add(ST,w/3-0.12,0.8,12.4,x0+w*(k+0.5)/3,DECK-0.4,0,'#5d6670')}
-  add(ST,41,0.12,11.6,SHX,DECK-0.74,65,'#14181c',false);
+  add(ST,HX1-HX0-7.2,0.12,11.6,SHX,DECK-0.74,65,'#14181c',false);
   const wh='#e9edf0';
   /* in the pieces it would come apart in if it went over: CRN the frame above the lower legs, the boom in two halves, the
      lower legs in 6 m halves, the forestays */
@@ -1413,7 +1437,7 @@ function init3d(){
   }));
   const rgeo=new T3.CylinderGeometry(0.018,0.018,1,6),rmat=new T3.MeshLambertMaterial({color:'#3a3f45'});
   /* the other player's bay (bay 65, hatch cover on) and lanes, rebuilt when their state changes */
-  const cov65=add(ST,47.4,0.8,12.4,SHX,DECK-0.4,65,'#5d6670');cov65.visible=false;const rbay=new T3.Group();sc.add(rbay);
+  const cov65=add(ST,HX1-HX0-0.8,0.8,12.4,SHX,DECK-0.4,65,'#5d6670');cov65.visible=false;const rbay=new T3.Group();sc.add(rbay);
   function rbay3d(){rbay.children.forEach(c=>{if(c.isInstancedMesh){c.dispose();c.geometry.dispose()}});rbay.clear();const on=!!(RM.rows&&NET.conn);cov65.visible=on;if(!on)return;
     const by={};RM.rows.forEach(r=>{for(let i=0;i<r.n;i++)(by[r.c[i]]=by[r.c[i]]||[]).push([r.x,DECK+i*TIER,65])});
     Object.entries(by).forEach(([c,l])=>inst(rbay,BOXG,matI(c,true),l));
@@ -1624,12 +1648,12 @@ function init3d(){
       box(S1,HX1-HX0+1.6,3,6,SHX,hy+1.5,hz+2,WHT);box(S1,HX1-HX0+1.65,1.1,6.05,SHX,hy+1.9,hz+2,WIN);box(S1,HX1-HX0+2,0.3,6.4,SHX,hy+3.15,hz+2,'#d8d8d0');
       box(S1,0.7,9,0.7,SHX,hy+7.5,hz,'#d8d8d0');box(S1,5,0.3,0.5,SHX,hy+10,hz,'#d8d8d0');
       /* engine casing and funnel */
-      const fz=SHIP.funnel;box(S1,32,12,12,SHX,MDK+6,fz,WHT,{sk:8});box(S1,14,MDK+33-(MDK+12),8,SHX,(MDK+12+MDK+33)/2,fz,'#1d2b4f',{sk:8});
+      const fz=SHIP.funnel;box(S1,26,12,12,SHX,MDK+6,fz,WHT,{sk:8});box(S1,14,MDK+33-(MDK+12),8,SHX,(MDK+12+MDK+33)/2,fz,'#1d2b4f',{sk:8});
       box(S1,14.1,2.2,8.1,SHX,MDK+31.9,fz,'#15181c');box(S1,14.05,1.4,8.05,SHX,MDK+26,fz,'#c8a13a');
       /* forecastle and breakwater; mooring winches fore and aft */
-      [[120,126],[126,132]].forEach(([za,zb])=>box(S1,2*shipHW(zb)-1,3,zb-za,SHX,MDK+1.5,(za+zb)/2,'#59636b',{sk:8}));
-      [-1,1].forEach(sd=>beam(S1,SHX+sd*17,MDK+5.5,124,SHX,MDK+5.5,127.5,5,0.5,GRY));
-      [[SHX-9,132],[SHX+9,132],[SHX-12,-194],[SHX+12,-194],[SHX,-196]].forEach(([x,z])=>box(S1,2.4,1.6,2.4,x,MDK+(z>0?3.8:0.8),z,'#4f5a63',{sk:8}))}
+      [[100,106],[106,112]].forEach(([za,zb])=>box(S1,2*shipHW(zb)-1,3,zb-za,SHX,MDK+1.5,(za+zb)/2,'#59636b',{sk:8}));
+      [-1,1].forEach(sd=>beam(S1,SHX+sd*13.5,MDK+5.5,104,SHX,MDK+5.5,107.5,5,0.5,GRY));
+      [[SHX-8,112],[SHX+8,112],[SHX-10,-164],[SHX+10,-164],[SHX,-166]].forEach(([x,z])=>box(S1,2.4,1.6,2.4,x,MDK+(z>0?3.8:0.8),z,'#4f5a63',{sk:8}))}
     /* the next berth: a second ship being worked */
     const tower=(b,w,d,x,y,z,l)=>{for(const [h,col] of l){box(b,w,h,d,x,y+h/2,z,col);y+=h}};
     box(S1,50,MDK-SEA-1.6,232,29,(MDK+SEA+1.6)/2,356,'#28354d');box(S1,50,4.1,232,29,SEA-0.45,356,'#9a3328');box(S1,38,MDK-SEA+1,14,29,(MDK+SEA-1)/2,479,'#28354d');box(S1,24,MDK-SEA+1,10,29,(MDK+SEA-1)/2,491,'#28354d');
@@ -1637,13 +1661,13 @@ function init3d(){
     tower(S1,7,6,29,MDK,297,[[9,'#ecebe4'],[2.5,'#b23a2c']]);
     [249,262,275,288,320,333,346,359,372,385,398,411,424,437,450].forEach(z=>{box(S1,48.5,0.8,12.5,29,DECK-0.4,z,'#5d6670');box(S1,48.9,DECK-0.8-MDK,12.6,29,(MDK+DECK-0.8)/2,z,'#4b535b',{sk:8});
       /* the rows touch, so a box's side is only drawn where the next stack is lower */
-      const hs=ROWS.map((x,i)=>{const edge=Math.min(i,18-i);return Math.max(0,Math.min(7,Math.round(rr(2,7.5)-(edge<2?2-edge:0))))});
-      ROWS.forEach((x,i)=>{for(let t=0;t<hs[i];t++)box(S2,2.44,TIER-0.02,12.1,x-1,DECK+t*TIER+TIER/2,z,pk(YC),{sk:(t<hs[i]-1?12:8)|(hs[i+1]>t?1:0)|(i>0&&hs[i-1]>t?2:0),v0:DECK+t*TIER,ao:0.82})})});
+      const R19=Array.from({length:19},(_,i)=>7.7+i*2.48),hs=R19.map((x,i)=>{const edge=Math.min(i,18-i);return Math.max(0,Math.min(7,Math.round(rr(2,7.5)-(edge<2?2-edge:0))))});
+      R19.forEach((x,i)=>{for(let t=0;t<hs[i];t++)box(S2,2.44,TIER-0.02,12.1,x-1,DECK+t*TIER+TIER/2,z,pk(YC),{sk:(t<hs[i]-1?12:8)|(hs[i+1]>t?1:0)|(i>0&&hs[i-1]>t?2:0),v0:DECK+t*TIER,ao:0.82})})});
     /* tug alongside our ship */
     function tug(b){box(b,9,2.75,24,0,-1.225,0,'#2a2e33');box(b,9,0.5,24,0,0.4,0,'#b8342a');box(b,6.4,3.25,6,0,-0.975,15,'#2a2e33');box(b,6.8,1,1,0,0,18.5,'#111');
       box(b,6,2.8,9,0,2.05,2,'#e8e8e2');tower(b,5.2,4.6,0,3.45,4,[[1.1,'#e8e8e2'],[0.75,'#22303a']]);box(b,5.6,0.3,5,0,5.45,4,'#e8e8e2');box(b,1.8,2.8,1.6,0,4.85,-1.6,'#c23b2f');
       beam(b,0,5.6,3,0,9.5,3.4,0.2,0.2,'#d8d8d0');box(b,3,0.12,0.12,0,8.8,3.3,'#d8d8d0')}
-    const TG1=GB();tug(TG1);const tugA=mk(TG1,LV);tugA.matrixAutoUpdate=true;tugA.position.set(63,SEA,38);
+    const TG1=GB();tug(TG1);const tugA=mk(TG1,LV);tugA.matrixAutoUpdate=true;tugA.position.set(HX1+9,SEA,38);
     const tugB=mk(TG1,LV);tugB.matrixAutoUpdate=true;
     /* tug wake: a soft V of foam behind the moving tug */
     const wc=document.createElement('canvas');wc.width=64;wc.height=128;{const x=wc.getContext('2d');
@@ -2216,7 +2240,7 @@ function render3d(p,dt){
   const rope=(m,a,b)=>{G.d.subVectors(a,b);const len=G.d.length();m.position.copy(b).addScaledVector(G.d,0.5);m.scale.set(1,len,1);m.quaternion.setFromUnitVectors(G.up,G.d.normalize())};
   const rc=Math.cos(-S.ps),rs=Math.sin(-S.ps),sag=!wb&&S.slk>0.02?S.slk:0;
   G.ropes.forEach((m,i)=>{if(wb){const q=WR.wp(wb,S.X+RT[i][0],PV+2);G.a.set(q.x,q.y,RT[i][1])}else G.a.set(S.X+RT[i][0],PV+2,RT[i][1]);const ox=RB[i][0];G.b.set(p.x+ox*rc-2*rs,p.y+ox*rs+2*rc,RB[i][1]);
-    if(sag){const D=G.a.distanceTo(G.b);G.mm.addVectors(G.a,G.b).multiplyScalar(0.5);G.mm.x+=Math.sign(RT[i][0])*Math.min(2.5,Math.sqrt(sag*(2*D+sag))/2);rope(m,G.a,G.mm);rope(G.ropes2[i],G.mm,G.b);G.ropes2[i].visible=true}
+    if(sag){const e=Math.min(0.6,0.8*Math.sqrt(sag))*(0.7+0.1*(i*3%4));G.mm.subVectors(G.b,G.a).multiplyScalar(0.8).add(G.a);G.mm.x+=Math.sign(RT[i][0])*e*0.7;G.mm.z+=Math.sign(RT[i][1])*e*0.7;rope(m,G.a,G.mm);rope(G.ropes2[i],G.mm,G.b);G.ropes2[i].visible=true}
     else{rope(m,G.a,G.b);G.ropes2[i].visible=false}});
   G.cable.visible=!wb;if(!wb){G.a.set(S.X+0.35,PV+2,-0.5);G.b.set(p.x+0.35*rc-1.47*rs,p.y+0.35*rs+1.47*rc,-0.5);rope(G.cable,G.a,G.b)}
   {const tw=S.tw>0;G.sprL.set(S.landed,S.laden&&!tw,!S.laden&&!tw)}
@@ -2461,7 +2485,7 @@ const RM={on:false,buf:[],rows:null,lanes:[],get(){ /* the other crane, shown ~1
   return{X:l(A.X,B.X),px:l(A.px,B.px),py:l(A.py,B.py),ta:l(A.ta,B.ta),td:B.td,ld:B.ld,c:B.c}}};
 let RND=Math.random;
 const seeded=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const RACEV=2; /* race protocol: bump when the bay or ship changes, so mismatched phones refuse to race */
+const RACEV=3; /* race protocol: bump when the bay or ship changes, so mismatched phones refuse to race */
 const NET=(()=>{
   const N={race:null,conn:false,role:null};
   let pc=null,dc=null,stream=null,scanOn=false,onCode=null,myCode='',sendT=0,lastB='',lastSc='',lastCd=null,gen=0;
