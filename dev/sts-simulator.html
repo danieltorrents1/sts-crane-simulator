@@ -216,6 +216,7 @@ button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
     <section><h3>Last move: trolley speed and swing</h3><div class="chartbox"><canvas id="chart"></canvas></div></section>
     <section><h3>Catching the swing</h3>
       <ul class="tips">
+        <li>On a computer: W lowers, S hoists, up arrow trolleys out, down arrow trolleys back (hold Shift for slow). Space locks and unlocks, Q and E the LS and WS flippers, C smoke break, M menu.</li>
         <li>Boxes come off the ship with their cones (twistlocks) still in. Land them on the twistlock stand by the landside legs, keep them locked on and hold dead still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. Loading, they fit the cones there.</li>
         <li>Damage a box on the way to the stand (a hard knock on anything, or a hard set-down) and the foreman has to inspect it, photograph it and fill out a damage report before the all clear: 10 to 15 s of you sitting still.</li>
         <li>The lashers wait in their huts and walk out the moment your box lands on the stand. Hold it still while they come out and do the cones.</li>
@@ -1093,7 +1094,8 @@ puffB.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>puffB.addEventListener(t,()=>puff(false)));
 function readInput(){
   const K=a=>a.some(k=>keys.has(k));
-  let t=(K(['arrowright','d'])?1:0)-(K(['arrowleft','a'])?1:0),h=(K(['arrowup','w'])?1:0)-(K(['arrowdown','s'])?1:0);
+  /* computer keys as the owner drives: W lowers, S hoists (like the left lever: push = down), up arrow trolleys out, down arrow back */
+  let t=(K(['arrowup'])?1:0)-(K(['arrowdown'])?1:0),h=(K(['s'])?1:0)-(K(['w'])?1:0);
   if(keys.has('shift')){t*=0.35;h*=0.35}
   if(ctl.t)t=ctl.t;if(ctl.h)h=ctl.h;
   let gp=null;try{gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(Boolean)}catch(e){}

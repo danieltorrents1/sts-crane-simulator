@@ -4,6 +4,7 @@ Newest first, one line per change: `vN` (the `sts-vN` in `sw.js`) or `docs` · w
 To find a version's commit: the hash in brackets, or `git log --oneline --grep=sts-vN`.
 
 ## 2026-12-04
+- v51 · Computer keys: W lowers, S hoists, up arrow trolleys out, down arrow back (left/right and A/D no longer drive); a line on the keys in the tips and README.txt (`readInput`)
 - v50 · The crane's portal is 26 m between the legs (was 30.5): stand, crib, huts, ute and lanes 4.5 m closer to the ship; deck stacks two tiers lower (5 high at most, tier off 6, scenery bays to 8), so a move starts lower; the next berth's ship is 15 rows wide like ours; races need the new version (`LGX AFX SX LANES fillRows chooseJob maxT RACEV`, t48 uses `LGX`)
 - v49 · The foreman's ute moves to the ship side of the left hut, still nosed in toward the stand at a slight angle (`init3d` ute block)
 - v48 · The foreman's ute faces in toward the stand at a slight angle, parked on the left side of the left hut, 2 m back from its middle (`init3d` ute block)

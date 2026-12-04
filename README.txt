@@ -10,6 +10,8 @@ index.html alone also works if your host takes a single file, but without the ic
 
 Sound starts with your first touch. If you hear nothing, the iPhone is in Silent mode: turn Silent off (Action button or Control Centre) and use the volume buttons.
 
+On a computer: W lowers, S hoists, up arrow trolleys out, down arrow trolleys back (hold Shift for slow). Space locks and unlocks, Q and E the LS and WS flippers, C smoke break, M menu.
+
 LAN race: both phones on the same Wi-Fi or one phone's Personal Hotspot (no internet needed). Menu > Host a race on one, Menu > Join a race on the other, and scan each other's QR code. Allow the camera when asked. If the other crane goes over, your view swings round to watch it come down: the legs buckle, the frame racks over and the boom lands on the ship or hangs on its stays.
 
 Spreader: a yellow twin-lift spreader with its headblock sheaves at each end of the main frame, the cable reel, and indicator lamps on top (repeated at the corners). The flippers take nearly 3 seconds to swing down or up, like the real hydraulics, so drop them early.
