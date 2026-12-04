@@ -1,28 +1,38 @@
 STS Crane Simulator
-Copyright (c) 2026 danieltorrents1. All rights reserved.
+© 2026 danieltorrents1. All rights reserved.
 
-This repository is public so the game can be played at
+This software is protected by the Copyright Act 1968 (Cth) and by copyright law in other
+countries. It includes computer programs, 3D models, artwork, sounds and text.
+
+This repository is public only so the game can be played at
 https://danieltorrents1.github.io/sts-crane-simulator/. That does not make it open source.
-No licence is granted to anyone to copy, modify, merge, publish, distribute, re-host,
-sublicense, sell or otherwise use this software or any part of it (its code, art, sounds,
-text, levels or design), in whole or in part, except as follows:
+Publishing it here does not grant anyone any licence or permission, express or implied,
+to reproduce, adapt, modify, translate, publish, communicate to the public, distribute,
+re-host, sublicense, sell or otherwise use this software or any part of it, except as
+follows:
 
 1. You may play the game, for free, at the address above, and install it on your own
    device from that address ("Add to Home Screen").
-2. You may view the source on GitHub and fork it on GitHub only as GitHub's Terms of
-   Service require. A fork gives you no right to use, publish or host the software
-   anywhere.
+2. You may view the source on GitHub and fork it on GitHub only to the extent GitHub's
+   Terms of Service require. A fork gives you no right to use, publish or host the
+   software anywhere.
 
-Anything else needs the copyright holder's written permission. Ask through
+Anything else needs the copyright owner's prior written permission. Ask through
 https://github.com/danieltorrents1/sts-crane-simulator/issues.
 
-The full terms of use are in TERMS.md.
+The author's moral rights (Part IX of the Copyright Act 1968) are not waived. They
+include the right to be identified as the author, the right against false attribution
+and the right against derogatory treatment of the work.
+
+This notice is governed by the laws in force in Australia. The full terms of use are in
+TERMS.md.
 
 Third-party components are not covered by this notice. They keep their own licences,
 listed in THIRD_PARTY_NOTICES.md.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
-PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE
-OR THE USE OF OR OTHER DEALINGS IN THE SOFTWARE.
+PURPOSE AND NONINFRINGEMENT, EXCEPT ANY THAT CANNOT BE EXCLUDED UNDER THE AUSTRALIAN
+CONSUMER LAW. IN NO EVENT SHALL THE COPYRIGHT OWNER BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF OR
+OTHER DEALINGS IN THE SOFTWARE, TO THE EXTENT THE LAW ALLOWS.

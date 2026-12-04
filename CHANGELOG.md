@@ -4,6 +4,7 @@ Newest first, one line per change: `vN` (the `sts-vN` in `sw.js`) or `docs` · w
 To find a version's commit: the hash in brackets, or `git log --oneline --grep=sts-vN`.
 
 ## 2026-12-04
+- v44 · Copyright notices tightened for Australian law: `©` + year + name everywhere (the Copyright Act s 129A form), LICENSE and TERMS cite the Copyright Act 1968 (Cth), no licence express or implied, moral rights kept, Australian law governs
 - v43 · Looking around only starts from the middle of the view: a thumb that misses a stick no longer swings the camera while you drive (`lookOK` `LOOKPAD`, t62). Copyright and terms: `LICENSE` (all rights reserved), `TERMS.md`, `THIRD_PARTY_NOTICES.md`, README notice, copyright line in the menu, notices in the page
 - v42 · Tier off now goes from the road to the river: the road-side row first, out to the river side, then the next tier down (`chooseJob`, menu label, tips, coach text)
 - v41 · Lashers come out the moment the box lands on the stand, every time: v40's random tea/phone delays removed (`lashMood` `lashRand` `lashLate` `lwy` gone; move summary no longer shows the lasher wait)

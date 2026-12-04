@@ -5,7 +5,7 @@ Live: https://danieltorrents1.github.io/sts-crane-simulator/ (GitHub Pages, root
 This brief loads every session and should be enough to start work without reading the 200 KB source. History: `CHANGELOG.md`.
 
 ## State (rewrite on every change)
-- Live: **sts-v43**: look-around only starts from the middle (a touch within `LOOKPAD` 64 px of a stick never turns the view); copyright: `LICENSE` (all rights reserved), `TERMS.md`, `THIRD_PARTY_NOTICES.md`, menu footer, notices in the page. v42: tier off road to river.
+- Live: **sts-v44**: copyright notices tightened for Australian law (`©` form, Copyright Act 1968 wording, moral rights, governing law). v43: look-around only starts from the middle (a touch within `LOOKPAD` 64 px of a stick never turns the view); copyright: `LICENSE` (all rights reserved), `TERMS.md`, `THIRD_PARTY_NOTICES.md`, menu footer, notices in the page. v42: tier off road to river.
 - Next: nothing queued. Not done from the fps review (measured, smaller): hoist ropes as one instanced mesh, 4-tap shadow filter, shadow map redrawn only when a caster moves, a 60 fps cap for 120 Hz screens (owner to decide: smoother vs cooler).
 
 ## Owner's rules
@@ -19,7 +19,7 @@ This brief loads every session and should be enough to start work without readin
 - It's a simulator, never a trainer: no "trainer", "training", "practise" or "drill" in names or player-facing text (renamed in v33).
 - No siren or horn button to call the lashers (owner: "so annoying", removed 2026-12-04). They come out of the hut as soon as the box lands on the stand, every time: no random distraction delays (tea, phone: tried in v40, owner said remove, 2026-12-04).
 - Tier off discharges from the ROAD to the RIVER: road-side row first, out to the river side, then the next tier (owner corrected v35's river-first, 2026-12-04).
-- Copyright: all rights reserved, not open source (`LICENSE`, `TERMS.md`; holder `danieltorrents1`). Keep the menu's `.legal` footer and the copyright comments (index.html head, top of the game script). A new bundled library gets a line in `THIRD_PARTY_NOTICES.md`. Never add an open-source licence.
+- Copyright (researched for Australian law, 2026-12-04): all rights reserved, not open source; `LICENSE` and `TERMS.md` cite the Copyright Act 1968 (Cth), say no licence express or implied, keep moral rights (Part IX), Australian law. Notices use the `©` + year + name form (s 129A presumption for programs). Owner chose: holder name `danieltorrents1` (not a legal name), no first-launch agree screen (footer link only), made in own time (no employer claim, s 35(6)). Keep the menu's `.legal` footer and the `©` comments (index.html head, top of the game script). A new bundled library gets a line in `THIRD_PARTY_NOTICES.md`. Never add an open-source licence.
 - Nothing may block the view down from the cab, landscape or portrait (the spreader must stay in sight). Check both `*_play` screenshots.
 
 ## Design notes (from the build so far)
