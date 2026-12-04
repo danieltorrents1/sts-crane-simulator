@@ -4,6 +4,7 @@ Newest first, one line per change: `vN` (the `sts-vN` in `sw.js`) or `docs` · w
 To find a version's commit: the hash in brackets, or `git log --oneline --grep=sts-vN`.
 
 ## 2026-12-04
+- v49 · The foreman's ute moves to the ship side of the left hut, still nosed in toward the stand at a slight angle (`init3d` ute block)
 - v48 · The foreman's ute faces in toward the stand at a slight angle, parked on the left side of the left hut, 2 m back from its middle (`init3d` ute block)
 - v47 · The foreman's ute: a white single-cab tray-back with an amber beacon, parked behind the left hut, one per crane (ours and the crane next door's) (`init3d` stands block)
 - v46 · Ships are 15 rows wide (38.3 m beam, 290 m), as at the owner's port. Slack rope: once landed the hoist only creeps down (7 m/min), the switch trips at 0.5 m, and slack ropes slump near the headblock instead of bowing out metres. Spreader physics: it rocks on its ropes after a knock (more when a box corner clips a lower stack than when a full face meets a taller one), bounces back a little off a stack side, levels when it lands, and trolleying away while landed takes up the slack and then drags it off sideways (side pull). Race protocol 3 (`ROWS HX1 SHX SHIP shipHW SLK SLC S.lr S.pw LSW LI LG LZ hold RACEV`)
