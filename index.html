@@ -1251,11 +1251,14 @@ function init3d(){
       geo(1.1,0.9,1.1),geo(0.98,0.06,0.98),geo(0.1,0.02,1.5),geo(1.5,0.02,0.1)];
     const MS=[SG,SG,SG,RDc,'#eef0ec','#c9ccca','#59626a','#3d5566','#3d5566','#3b4146','#6b6e70','#e8bf1e','#e8bf1e'];
     L.forEach((l,k)=>{if(k===10)return;const im=inst(ST,GS[k],mat(MS[k]),l);if([6,7,8,11,12].includes(k))im.castShadow=false})}
-  /* the foreman's ute: a white single-cab tray-back (the HiLux kind every port runs, no badges), parked nose out behind the left
-     (-z) hut, one per crane (ours and the crane next door's), with the amber roof beacon port vehicles carry. Baked with the quay */
+  /* the foreman's ute: a white single-cab tray-back (the HiLux kind every port runs, no badges) on the left (-z) side of the left hut,
+     its middle 2 m back (landside) of the hut's, nosed in toward the stand at a slight angle; one per crane (ours and the crane next
+     door's), with the amber roof beacon port vehicles carry. Each part is turned on its own so it bakes with the quay */
   {const WU='#f2f3f1',DK='#23272b',AL='#c3c8cc',WHL=new T3.CylinderGeometry(0.38,0.38,0.26,14);WHL.rotateZ(Math.PI/2);
-    [0,65].forEach(z0=>{const x0=HUT.x-0.3,zc=z0-HUT.z-5.3,b=(w,h,d,x,y,z,c,sh=true)=>add(ST,w,h,d,x0+x,y,zc+z,c,sh);
-      [-0.79,0.79].forEach(x=>[-1.55,1.45].forEach(z=>{const m=new T3.Mesh(WHL,mat('#1b1d1f'));m.position.set(x0+x,0.38,zc+z);m.castShadow=true;ST.add(m)}));
+    const yaw=Math.PI-0.2,cy=Math.cos(yaw),sy=Math.sin(yaw);   /* model nose is -z; turned to face +z (the stand), 11 degrees toward it */
+    [0,65].forEach(z0=>{const x0=HUT.x-2,zc=z0-HUT.z-1.7-3.1,at=(m,x,y,z)=>{m.position.set(x0+x*cy+z*sy,y,zc-x*sy+z*cy);m.rotation.y=yaw;return m},
+      b=(w,h,d,x,y,z,c,sh=true)=>at(add(ST,w,h,d,0,0,0,c,sh),x,y,z);
+      [-0.79,0.79].forEach(x=>[-1.55,1.45].forEach(z=>{const m=at(new T3.Mesh(WHL,mat('#1b1d1f')),x,0.38,z);m.castShadow=true;ST.add(m)}));
       b(1.0,0.3,4.6,0,0.6,0.1,DK);                                              /* chassis */
       b(1.78,0.6,1.55,0,0.98,-1.85,WU);b(1.8,0.28,0.18,0,0.55,-2.66,'#5b6166');  /* bonnet and guards, bumper */
       b(1.4,0.26,0.04,0,0.98,-2.64,DK,false);[-0.68,0.68].forEach(x=>b(0.3,0.12,0.04,x,1.1,-2.64,'#e9edf0',false)); /* grille, headlights */
