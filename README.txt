@@ -6,6 +6,8 @@ STS Crane Simulator - phone app version
 
 After the first launch it also works with no signal. When a new version comes out, open the app once with signal and it updates itself.
 
+The first time you open it, it shows the terms of use in short and asks you to agree before you play (once per phone).
+
 Sound starts with your first touch. If you hear nothing, the iPhone is in Silent mode: turn Silent off (Action button or Control Centre) and use the volume buttons.
 
 On a computer: W lowers, S hoists, up arrow trolleys out, down arrow trolleys back (hold Shift for slow). Space locks and unlocks, Q and E the LS and WS flippers, C smoke break, M menu.

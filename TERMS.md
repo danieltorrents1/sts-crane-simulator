@@ -2,7 +2,7 @@
 
 Last updated 8 December 2026.
 
-STS Crane Simulator ("the game") is made by danieltorrents1 ("the author"). By playing it, installing it or using its source, you agree to these terms.
+STS Crane Simulator ("the game") is made by danieltorrents1 ("the author"). The game asks you to agree to these terms before you first play it. By tapping "I agree", or by playing it, installing it or using its source, you agree to these terms.
 
 ## 1. Playing the game
 - The game is free to play at https://danieltorrents1.github.io/sts-crane-simulator/, and you may add it to your own phone's home screen from there.
