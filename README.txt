@@ -12,6 +12,10 @@ Sound starts with your first touch. If you hear nothing, the iPhone is in Silent
 
 On a computer: W lowers, S hoists, up arrow trolleys out, down arrow trolleys back (hold Shift for slow). Space locks and unlocks, Q and E the LS and WS flippers, C smoke break, M menu.
 
+The trolley drives like the real one. The stick sets the speed you want and the drive gets there at 0.7 m/s2: about 6 seconds from standstill to full speed (240 m/min) and 6 seconds to stop, with every change rounded off. Reverse the stick and it brakes to a stop first, then speeds up the other way. Near either end of its travel it slows down by itself and creeps the last half metre. Every change of speed swings the load: accelerate the way the load is moving and you take swing out, against it and you put swing in. Touch, gamepad and keys all work the same way.
+
+Telemetry (menu): tap Record, drive, tap Stop, then Save CSV. It saves 240 rows a second of the trolley, stick, rope and swing, to compare with a real crane.
+
 LAN race: both phones on the same Wi-Fi or one phone's Personal Hotspot (no internet needed). Menu > Host a race on one, Menu > Join a race on the other, and scan each other's QR code. Allow the camera when asked. If the other crane goes over, your view swings round to watch it come down: the legs buckle, the frame racks over and the boom lands on the ship or hangs on its stays.
 
 Spreader: a yellow twin-lift spreader with its headblock sheaves at each end of the main frame, the cable reel, and indicator lamps on top (repeated at the corners). The flippers take nearly 3 seconds to swing down or up, like the real hydraulics, so drop them early.
