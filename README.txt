@@ -34,4 +34,6 @@ Paperwork: every box has its container number (owner code, serial and check digi
 
 Unlashed boxes: on deck the boxes sit on loose cones. Trolley into a stack hard and the top boxes shift, or fall off the stack, over the side or onto the quay. Tier off (menu): every stack 6 high, discharged tier by tier from the road side out to the river.
 
+Below deck (menu: Below deck, and Load below): the deck boxes are off and the three hatch covers are stacked on the quay out the back, so the hold is open: 13 rows across, 9 high, every box in its own cell between steel cell guides, with flared entry guides on top. Come down within about 5 cm of the cell and the guides push you in; further out you hang up on the guide. Keep the flippers up (down, they catch on the guides and fold back). There are no cones below deck, so the box goes straight between the cell and the lane, with no stand. Settle the swing before you go in, keep the trolley dead still while you are in the guides, and hoist straight up out of them.
+
 The ship is modelled on the 19-row container ships that call at Brisbane: about 340 m long, the hatch covers 15 m above the quay, the bridge just aft of midships with the funnel further aft, and the stacks forward kept low enough for the bridge to see the sea ahead.
