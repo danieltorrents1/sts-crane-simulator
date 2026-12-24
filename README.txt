@@ -20,7 +20,7 @@ LAN race: both phones on the same Wi-Fi or one phone's Personal Hotspot (no inte
 
 Spreader: a yellow twin-lift spreader with its headblock sheaves at each end of the main frame, the cable reel, and indicator lamps on top (repeated at the corners). The flippers take nearly 3 seconds to swing down or up, like the real hydraulics, so drop them early.
 
-Twistlock stand: boxes come off the ship with their cones in. Land them on the stand by the landside legs (under the crib on the back sill beam), keep them locked on and hold still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. They walk out of their huts the moment the box lands on the stand: hold still while they do the cones.
+Twistlock stand: boxes come off the ship with their cones in. Land them on the stand by the landside legs (under the crib on the back sill beam). A red line is sprayed round the edge of its top: line the box up so you see red all round it. Then keep them locked on and hold still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. They walk out of their huts the moment the box lands on the stand: hold still while they do the cones.
 
 Damaged boxes: knock a box on the way to the stand (or set it down hard) and the foreman inspects it on the stand, photographs it, fills out a damage report and tags it before the all clear: 10 to 15 s lost.
 
