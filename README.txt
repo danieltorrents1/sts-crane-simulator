@@ -55,7 +55,7 @@ OUT OF THE SEAT
 
 Tap the walking figure at the top (land the box first). The crane parks itself, then you get up and step out of the cab. The left thumb walks (push to the rim to hurry), the right thumb looks around, and one button at the bottom right does whatever is in front of you: call the lift, climb a ladder, sit down. On a computer: W A S D, the mouse, E and Shift. "Back to the cab" always brings you back.
 
-The whole port is open. Take the lift or the stairs down. Walk the girders out to the boom tip. Go up the ship's gangway (it comes down when you walk up to it) and over her decks: there is a walkway between every two bays and a lashing bridge above it, looking down into the hold. On the quay keep out from under the load, and out of the trailers' way.
+The whole port is open. Take the lift or the stairs down. The lift needs one press: when you are near it the button walks you in and off it goes, and while you wait or ride the button lets you skip the rest. Up from the quay the panel on the wall inside also stops it at the sill beam. Walk the girders out to the boom tip. Go up the ship's gangway (it comes down when you walk up to it) and over her decks: there is a walkway between every two bays and a lashing bridge above it, looking down into the hold. On the quay keep out from under the load, and out of the trailers' way.
 
 Utes: every ute in the port can be driven. Walk up to a front door and get in. The left thumb steers, the right one is go and brake (hold the brake to reverse); keys and gamepad work too. The limit is 25 km/h, 10 round the buildings and the modules. Get out anywhere there is room.
 
