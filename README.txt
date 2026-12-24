@@ -12,7 +12,7 @@ Sound starts with your first touch. If you hear nothing, the iPhone is in Silent
 
 On a computer: W lowers, S hoists, up arrow trolleys out, down arrow trolleys back (hold Shift for slow). Space locks and unlocks, Q and E the LS and WS flippers, C smoke break, M menu.
 
-The trolley drives like the real one. The stick sets the speed you want and the drive gets there smoothly: about 8 seconds from standstill to full speed (240 m/min) and 6 seconds to stop, with every change rounded off. Reverse the stick and it brakes to a stop first, then speeds up the other way. Near either end of its travel it slows down by itself and creeps the last half metre. Every change of speed swings the load: accelerate the way the load is moving and you take swing out, against it and you put swing in. Touch, gamepad and keys all work the same way.
+The trolley drives like the real one. The stick sets the speed you want and the drive gets there smoothly, about 7 seconds to full speed (240 m/min) and 6 seconds to stop. It moves off promptly and a small push of the stick asks for real speed, so you can take out a little swing with a little nudge: as the box stops at the far end of its swing, move over the top of it. Reverse the stick and it brakes to a stop first, then speeds up the other way. Near either end of its travel it slows down by itself and creeps the last half metre. Every change of speed swings the load: accelerate the way the load is moving and you take swing out, against it and you put swing in. Touch, gamepad and keys all work the same way.
 
 Telemetry (menu): tap Record, drive, tap Stop, then Save CSV. It saves 240 rows a second of the trolley, stick, rope and swing, to compare with a real crane.
 
