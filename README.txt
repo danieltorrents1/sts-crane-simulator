@@ -6,13 +6,13 @@ STS Crane Simulator - phone app version
 
 After the first launch it also works with no signal. When a new version comes out, open the app once with signal and it updates itself.
 
-The first time you open it, it shows the terms of use in short and asks you to agree before you play (once per phone).
+The first time you open it, it asks what you are playing on: tap your phone or computer in the list. The sharpness, the shadows and the pace are set for it. You can change it in the menu under "This device", which also says how many pictures a second you get. If the picture is ever less smooth than you like, close other apps, let a hot phone cool down, and turn Low Power Mode off (it halves the pictures a second).
 
-Then it asks once what you are playing on: tap your phone or computer in the list. The sharpness, the shadows and the pace are set for it. You can change it in the menu under "This device", which also says how many pictures a second you get. If the picture is ever less smooth than you like, close other apps, let a hot phone cool down, and turn Low Power Mode off (it halves the pictures a second).
+Then it shows the terms of use in short and asks you to agree before you play (once per phone).
 
 Sound starts with your first touch. If you hear nothing, the iPhone is in Silent mode: turn Silent off (Action button or Control Centre) and use the volume buttons.
 
-It opens with a short flight over the port: tap to take the seat. The light goes by your phone's clock: day, low sun, night under the floodlights, and now and then rain.
+It opens with a short flight over the port: tap to take the seat. The light goes by your phone's clock: day, low sun, night under the floodlights, and now and then rain. Or pick the time of day yourself in the menu.
 
 
 DRIVING THE CRANE
@@ -23,7 +23,7 @@ On a computer: W lowers, S hoists, up arrow trolleys out, down arrow trolleys ba
 
 The trolley drives like the real one. The stick sets the speed you want and the drive gets there smoothly, about 7 seconds to full speed (240 m/min) and 6 seconds to stop. It moves off promptly and a small push of the stick asks for real speed, so you can take out a little swing with a little nudge: as the box stops at the far end of its swing, move over the top of it. Reverse the stick and it brakes to a stop first, then speeds up the other way. Near either end of its travel it slows down by itself and creeps the last half metre. Every change of speed swings the load: accelerate the way the load is moving and you take swing out, against it and you put swing in. Touch, gamepad and keys all work the same way.
 
-The hoist goes by weight, as a real one does: a heavy box comes up slower than a light one, and the empty spreader fastest of all. The screen on the front-right post shows load, hoist height, trolley position and wind.
+The hoist goes by weight, as a real one does: a heavy box comes up slower than a light one, and the empty spreader fastest of all. Over the quay it slows down by itself on the last 3 metres or so before the stand, a trailer or the ground, even if you come in from the ship with both sticks right down (the screen says HOIST SLOWDOWN). Over the ship nothing slows it but you. The screen on the front-right post shows load, hoist height, trolley position and wind.
 
 The view looks nearly straight down at the spreader, as from a real cab, and follows it up and down as your eyes would. The lamps along the bottom of the front glass repeat the spreader's own lights: blue landed (the twistlocks are down in the castings, so you can lock or unlock), green locked, red unlocked. The twistlocks take about a second to turn, and the hoist won't lift until green or red comes on. The flippers take nearly 3 seconds to swing down or up, like the real hydraulics, so drop them early.
 

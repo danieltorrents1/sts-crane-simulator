@@ -2,7 +2,7 @@
    page is refreshed from the network whenever there is one, and the pictures and fonts are kept once fetched. The page and its
    pictures belong together: a page that asks for other pictures than A is played but not kept, and an update of which one of the
    two doesn't arrive isn't installed: the version before stays, whole */
-const V='sts-v68';
+const V='sts-v69';
 const A='assets-b8211538.bin';
 const CORE=['manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png'];
 const own=async r=>(await r.clone().text()).includes(A);
@@ -18,8 +18,9 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res})));
   }else if(u.origin===location.origin){
     const page=r.mode==='navigate'||/(\/|\.html)$/.test(u.pathname),kept=()=>caches.match(r,{ignoreSearch:true}).then(m=>m||(page?caches.match('index.html'):undefined)),
-      net=fetch(r).then(res=>{if(res.ok){const cp=res.clone();e.waitUntil((page?own(cp):Promise.resolve(true)).then(k=>k&&caches.open(V).then(c=>c.put(r,cp))).catch(()=>{}))}return res});
-    e.respondWith(new Promise((ok,no)=>{   /* the page we have kept, when the network has nothing to say, an error, or not a word for 4 seconds (a bar of signal between the stacks) */
+      net=fetch(r).then(async res=>{if(res.ok){const cp=res.clone();if(!page||await own(cp))e.waitUntil(caches.open(V).then(c=>c.put(r,cp)).catch(()=>{}))}return res});   /* own() reads a page to its end: one that is cut off half way would load for ever */
+    e.waitUntil(net.catch(()=>{}));
+    e.respondWith(new Promise((ok,no)=>{   /* the page we have kept, when the network has nothing to say, an error, half a page, or not a whole one within 4 seconds (a bar of signal between the stacks) */
       const w=page?setTimeout(()=>kept().then(m=>m&&ok(m)),4000):0;
       net.then(v=>{clearTimeout(w);if(v.ok||!page)ok(v);else kept().then(m=>ok(m||v))},x=>{clearTimeout(w);kept().then(m=>m?ok(m):no(x))})}));
   }else if(/(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)){
