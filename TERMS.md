@@ -1,6 +1,6 @@
 # STS Crane Simulator: terms of use
 
-Last updated 8 December 2026.
+Last updated 24 December 2026.
 
 STS Crane Simulator ("the game") is made by danieltorrents1 ("the author"). The game asks you to agree to these terms before you first play it. By tapping "I agree", or by playing it, installing it or using its source, you agree to these terms.
 
@@ -30,8 +30,8 @@ Without the author's written permission, you may not:
 - The game is not affiliated with, endorsed by or sponsored by any of them, or by any port, terminal or employer.
 
 ## 6. Privacy
-- The game has no accounts, no ads, no analytics and no server of its own. It saves only your chosen mode on your phone.
-- LAN races connect two phones directly over your local network. No server is involved.
+- The game has no accounts, no ads, no analytics and no server of its own. It keeps a few small things on your phone and sends them nowhere: the mode you chose, that you agreed to these terms, the picture quality that suits your phone, and how many times you have started it (that decides the weather). Until you close it, it also remembers when it last had to restart itself.
+- Two phones, racing or working together, connect directly over your local network. No server is involved.
 - The page loads its fonts from Google Fonts, so Google receives the request that fetches them.
 - GitHub Pages, which hosts the game, keeps its own access logs. GitHub's privacy statement covers those.
 

@@ -7,7 +7,8 @@ STS Crane Simulator includes the following open-source components. Each one stay
 | [three.js](https://github.com/mrdoob/three.js) | r128 | MIT | 2010-2021 three.js authors | 3D drawing |
 | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) | 1.4.4 | MIT | 2009 Kazuhiko Arase | LAN race QR codes |
 | [jsQR](https://github.com/cozmo/jsQR) | 1.4.0 | Apache License 2.0 | Cosmo Wolfe | reading LAN race QR codes |
-| [Barlow, Barlow Condensed](https://fonts.google.com/specimen/Barlow) (loaded from Google Fonts, not bundled) | | SIL Open Font License 1.1 | 2017 The Barlow Project Authors | text |
+| [Barlow, Barlow Condensed](https://fonts.google.com/specimen/Barlow) (loaded from Google Fonts, not bundled; Barlow Condensed Bold is also drawn into the pictures of the signs) | | SIL Open Font License 1.1 | 2017 The Barlow Project Authors | text, signs |
+| [Saira Stencil One](https://fonts.google.com/specimen/Saira+Stencil+One) (drawn into the pictures of the signs) | | SIL Open Font License 1.1 | 2019 The Saira Stencil Project Authors | stencilled signs |
 
 ## MIT License (three.js, qrcode-generator)
 
@@ -25,6 +26,14 @@ Unless required by applicable law or agreed to in writing, software distributed 
 
 jsQR is included unmodified (the jsDelivr minified build).
 
-## SIL Open Font License 1.1 (Barlow)
+## In the public domain (CC0 1.0): surfaces, skies, the people's bodies
 
-The full licence is at https://openfontlicense.org. The fonts are loaded from Google Fonts at run time and are not part of this repository.
+These need no credit; we give it gladly. They were reworked for the game.
+
+- [Poly Haven](https://polyhaven.com/license): the surfaces asphalt_02, blue_metal_plate, concrete_floor_worn_001, dirty_concrete, metal_plate_02, rusty_metal_05, wood_planks_dirt; the skies kloofendal_48d_partly_cloudy_puresky, table_mountain_2_puresky, kloppenheim_02_puresky, overcast_soil_puresky.
+- [ambientCG](https://docs.ambientcg.com/license/): the surfaces CorrugatedSteel007B, DiamondPlate008C, Fabric030, Metal055A, PaintedMetal006, PaintedMetal010, Rubber004.
+- [MakeHuman](https://github.com/makehumancommunity/makehuman) (its base mesh and body shapes, CC0 by its LICENSE.ASSETS.md): the bodies of the people at the port. Their clothes, faces, gear and movements are our own.
+
+## SIL Open Font License 1.1 (Barlow, Saira Stencil One)
+
+The full licence is at https://openfontlicense.org. Barlow is loaded from Google Fonts at run time. The signs in the game are pictures with letters drawn in Barlow Condensed Bold and Saira Stencil One; the font files themselves are not part of the game.
