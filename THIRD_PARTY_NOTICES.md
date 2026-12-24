@@ -26,13 +26,13 @@ Unless required by applicable law or agreed to in writing, software distributed 
 
 jsQR is included unmodified (the jsDelivr minified build).
 
-## In the public domain (CC0 1.0): surfaces, skies, the people's bodies
+## In the public domain (CC0 1.0): surfaces, skies, the people's shapes
 
 These need no credit; we give it gladly. They were reworked for the game.
 
 - [Poly Haven](https://polyhaven.com/license): the surfaces asphalt_02, blue_metal_plate, concrete_floor_worn_001, dirty_concrete, metal_plate_02, rusty_metal_05, wood_planks_dirt; the skies kloofendal_48d_partly_cloudy_puresky, table_mountain_2_puresky, kloppenheim_02_puresky, overcast_soil_puresky.
 - [ambientCG](https://docs.ambientcg.com/license/): the surfaces CorrugatedSteel007B, DiamondPlate008C, Fabric030, Metal055A, PaintedMetal006, PaintedMetal010, Rubber004.
-- [MakeHuman](https://github.com/makehumancommunity/makehuman) (its base mesh and body shapes, CC0 by its LICENSE.ASSETS.md): the bodies of the people at the port. Their clothes, faces, gear and movements are our own.
+- [MakeHuman](https://github.com/makehumancommunity/makehuman) (its base mesh, body and face shapes, CC0 by its LICENSE.ASSETS.md): the bodies of the people at the port and the shape the twistlocker's head started from. Their clothes, skin, hair, gear and movements are our own.
 
 ## SIL Open Font License 1.1 (Barlow, Saira Stencil One)
 

@@ -8,6 +8,8 @@ After the first launch it also works with no signal. When a new version comes ou
 
 The first time you open it, it shows the terms of use in short and asks you to agree before you play (once per phone).
 
+Then it asks once what you are playing on: tap your phone or computer in the list. The sharpness, the shadows and the pace are set for it. You can change it in the menu under "This device", which also says how many pictures a second you get. If the picture is ever less smooth than you like, close other apps, let a hot phone cool down, and turn Low Power Mode off (it halves the pictures a second).
+
 Sound starts with your first touch. If you hear nothing, the iPhone is in Silent mode: turn Silent off (Action button or Control Centre) and use the volume buttons.
 
 It opens with a short flight over the port: tap to take the seat. The light goes by your phone's clock: day, low sun, night under the floodlights, and now and then rain.
@@ -40,7 +42,7 @@ Pick a mode in the menu: Discharge, Tier off (every stack 6 high, tier by tier f
 
 Paperwork: every box has its container number (owner code, serial and check digit, like the real thing) painted big along its roof, so you can read it from the cab. The job at the top right names the box to pick up by its number, and the screen in the cab shows the number of the box on the spreader.
 
-Twistlock stand: boxes come off the ship with their cones in. Land them on the stand by the landside legs (under the crib on the back sill beam). A red line is sprayed round the edge of its top: line the box up so you see red all round it. Then keep them locked on and hold still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. They walk out of their huts the moment the box lands on the stand. Loading, they fit the cones there.
+Twistlock stand: boxes come off the ship with their cones in. Land them on the stand by the landside legs (under the crib on the back sill beam). A red line is sprayed round the edge of its top: line the box up so you see red all round it. Then keep them locked on and hold still while the twistlocker and the foreman pull the cones, and only hoist after the all clear. They walk out of their huts the moment the box lands on the stand. Loading, they fit the cones there. When you are out of the seat the twistlocker stands in front of the left hut: go and say hello.
 
 Automated trailers (IGVs): out the back, behind the crane's landside legs, the boxes go on trailers that drive themselves. One waits in each of the three lanes. Set the box down between its yellow guides (their slanted faces take you in when you are up to about 12 cm out; further off the box stands on a guide, leaning, so hoist until it hangs level and line up), unlock and hoist clear: it takes the box along the quay road to the modules, where automated cranes lift it off, and the next trailer rolls in. When you load the ship they bring the boxes. They never drive under a hook that hangs low, so hoist clear of the lane. Any trailer that stands ready will do, not only the marked one.
 
@@ -57,7 +59,7 @@ Tap the walking figure at the top (land the box first). The crane parks itself, 
 
 The whole port is open. Take the lift or the stairs down. The lift needs one press: when you are near it the button walks you in and off it goes, and while you wait or ride the button lets you skip the rest. Up from the quay the panel on the wall inside also stops it at the sill beam. Walk the girders out to the boom tip. Go up the ship's gangway (it comes down when you walk up to it) and over her decks: there is a walkway between every two bays and a lashing bridge above it, looking down into the hold. On the quay keep out from under the load, and out of the trailers' way.
 
-Utes: every ute in the port can be driven. Walk up to a front door and get in. The left thumb steers, the right one is go and brake (hold the brake to reverse); keys and gamepad work too. The limit is 25 km/h, 10 round the buildings and the modules. Get out anywhere there is room.
+Utes: every ute in the port can be driven. Walk up to a front door and get in. The left thumb steers, the right one is go and brake (hold the brake to reverse); keys and gamepad work too. The limit is 25 km/h, 10 round the buildings and the modules. Get out anywhere there is room. On two phones each of you can take one; if you both get into the same one, it's the driver's.
 
 The smoko room is in the admin building: from the cranes drive to the far left along the fence, then around. Make a cuppa, sit down, look out at the cranes.
 
@@ -68,7 +70,7 @@ Both phones on the same Wi-Fi or one phone's Personal Hotspot (no internet neede
 
 Race: the same bay and the same boxes on two cranes side by side; most boxes on the trailers in the time wins, less one for each heavy damage.
 
-Work together: one drives the crane, the other is the deck foreman, up on the ship on the walkway beside the hold being worked, free to walk around. The foreman sees the number of the next box and how far there is to go, and has the radio under the right thumb: hoist, lower, slow, a bit more, out to the river, in to the road, all clear. STOP stops the crane until the foreman gives the all clear.
+Work together: one drives the crane, the other is the deck foreman, up on the ship on the walkway beside the hold being worked, free to walk around. The foreman sees the number of the next box and how far there is to go, and has the radio under the right thumb: hoist, lower, slow, a bit more, out to the river, in to the road, all clear. STOP stops the crane until the foreman gives the all clear. Driving a ute needs both thumbs, so get out to use the radio.
 
 
 TELEMETRY (menu)
