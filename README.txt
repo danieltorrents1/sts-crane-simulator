@@ -4,7 +4,9 @@ STS Crane Simulator - phone app version
 2. Tap Share, then "Add to Home Screen" (leave "Open as Web App" on if you see it), then Add.
 3. Start it from the new home-screen icon: it runs full screen with no browser bars. Play with the phone on its side, or upright.
 
-The game stays upright when you turn the phone? Then the rotation lock is on: swipe down from the top right corner of the screen and tap the lock with the arrow round it. If a strip of the screen stays empty after you open the game with the phone on its side, turn the phone upright and back.
+The game stays upright when you turn the phone? Then the rotation lock is on (swipe down from the top right corner of the screen and tap the lock with the arrow round it), or the app you opened the game in only stands upright. The game can turn itself: tap "Play on its side" on the first cards, at the bottom right of the view or in the menu, and hold the phone with its top to the left. It stays that way the next time too; "Play upright" in the menu turns it back.
+
+If a strip of the screen stays empty after you open the game with the phone on its side, or taps land beside the buttons, turn the phone upright and back. If it comes back every time, put the rotation lock on and tap "Play on its side" instead.
 
 After the first launch it also works with no signal. When a new version comes out, open the app once with signal and it updates itself.
 
