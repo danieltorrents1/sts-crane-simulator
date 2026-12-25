@@ -2,7 +2,7 @@
    page is refreshed from the network whenever there is one, and the pictures and fonts are kept once fetched. The page and its
    pictures belong together: a page that asks for other pictures than A is played but not kept, and an update of which one of the
    two doesn't arrive isn't installed: the version before stays, whole */
-const V='sts-v69';
+const V='sts-v70';
 const A='assets-b8211538.bin';
 const CORE=['manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png'];
 const own=async r=>(await r.clone().text()).includes(A);

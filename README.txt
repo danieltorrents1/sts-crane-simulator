@@ -2,11 +2,13 @@ STS Crane Simulator - phone app version
 
 1. On the iPhone, open https://danieltorrents1.github.io/sts-crane-simulator/ in Safari. That is the only official place to get it.
 2. Tap Share, then "Add to Home Screen" (leave "Open as Web App" on if you see it), then Add.
-3. Start it from the new home-screen icon: it runs full screen with no browser bars. Play in landscape.
+3. Start it from the new home-screen icon: it runs full screen with no browser bars. Play with the phone on its side, or upright.
+
+The game stays upright when you turn the phone? Then the rotation lock is on: swipe down from the top right corner of the screen and tap the lock with the arrow round it. If a strip of the screen stays empty after you open the game with the phone on its side, turn the phone upright and back.
 
 After the first launch it also works with no signal. When a new version comes out, open the app once with signal and it updates itself.
 
-The first time you open it, it asks what you are playing on: tap your phone or computer in the list. The sharpness, the shadows and the pace are set for it. You can change it in the menu under "This device", which also says how many pictures a second you get. If the picture is ever less smooth than you like, close other apps, let a hot phone cool down, and turn Low Power Mode off (it halves the pictures a second).
+The first time you open it, it asks what you are playing on: tap your phone or computer in the list. Phones and tablets get light graphics so that the game runs smoothly, a computer gets the full ones; everything you can do is the same in both. You can change it in the menu under "This device" (going to Computer or back, the game loads again), which also says how many pictures a second you get. If the picture is ever less smooth than you like, close other apps, let a hot phone cool down, and turn Low Power Mode off (it halves the pictures a second).
 
 Then it shows the terms of use in short and asks you to agree before you play (once per phone).
 
